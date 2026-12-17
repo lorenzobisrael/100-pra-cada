@@ -392,8 +392,19 @@ export default function Home() {
                 .map(([t,d]) => (<div key={t} className="carta-hover" style={{ border: "1px solid #e5e7eb", borderRadius: 14, padding: 16 }}><h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p></div>))}
             </div>
           </section>
+          
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+            <h2>Versões e changelog</h2>
+            <p><b>Versão atual: 1.3</b></p>
+            <ul style={{ lineHeight: 1.8 }}>
+              <li><b>1.3 — A grande atualização:</b> categorias Brasileirão, América, Europa e Inglaterra, time do coração, campinho com fotinhas nas posições, quem passou/ganhando/pensando, mercado de trocas antes da final, campeonato simulado com gols e pênaltis, moeda própria 100 PILA, efeito nas cartas, leilão mais rápido e créditos ao 100 pra Cada.</li>
+              <li><b>1.2 — Correção dos jogadores:</b> auditoria completa do elenco, clubes atualizados, aposentados e duplicados fora, fotos corrigidas.</li>
+              <li><b>1.1 — Login e banco de dados:</b> conta salva, login com Google, Supabase, WhatsApp opcional e logo nova.</li>
+              <li><b>1.0 — O começo:</b> leilão multiplayer com código de sala, 100 pila para cada técnico, robô seletivo, música e configurações.</li>
+            </ul>
+          </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão 1.3 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>
