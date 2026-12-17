@@ -65,7 +65,7 @@ export default function Home() {
   }
   const Logo = () => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-      <svg width="44" height="44" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#ffd400" stroke="#b8860b" strokeWidth="6"/><circle cx="50" cy="50" r="36" fill="none" stroke="#b8860b" strokeWidth="3" strokeDasharray="5 5"/><text x="50" y="60" textAnchor="middle" fontSize="30" fontWeight="900" fill="#7a5200">100</text></svg>
+      <span className="moeda-hover"><svg width="44" height="44" viewBox="0 0 100 100" aria-label="Moeda do Leilão dos 100"><defs><radialGradient id="moeda100" cx="35%" cy="30%"><stop offset="0%" stopColor="#fff3b0"/><stop offset="55%" stopColor="#ffd400"/><stop offset="100%" stopColor="#d99a00"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#moeda100)" stroke="#9a6a00" strokeWidth="5"/><circle cx="50" cy="50" r="37" fill="none" stroke="#9a6a00" strokeWidth="2.5" strokeDasharray="4 4"/><text x="50" y="47" textAnchor="middle" fontSize="30" fontWeight="900" fill="#7a5200">100</text><text x="50" y="66" textAnchor="middle" fontSize="13" fontWeight="800" letterSpacing="2" fill="#7a5200">PILA</text></svg></span>
       <span>Leilão <span style={{ color: "#ffd400" }}>dos 100</span></span>
     </span>);
   const [state, setState] = useState(null);
@@ -238,7 +238,7 @@ export default function Home() {
             <a href="/privacidade" style={{ color: "#374151", textDecoration: "none", fontWeight: 600 }}>Privacidade</a>
           </nav>
         </header>
-        <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
+        <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03); box-shadow:0 18px 36px rgba(0,0,0,.18)}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
           {showSettings && (
             <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 1px 3px rgba(16,24,40,.08)", padding: 18, marginBottom: 14 }}>
               <h3 style={{ marginTop: 0 }}>Configurações</h3>
@@ -266,7 +266,7 @@ export default function Home() {
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, transform: `translateY(${Math.min(scrollY * -0.04, 0)}px)` }}>
             {stars.map((p) => (
-              <div key={p.name} style={{ background: "#fff", color: "#14231a", borderRadius: 14, padding: 10, textAlign: "center" }}>
+              <div key={p.name} className="carta-hover" style={{ background: "#fff", color: "#14231a", borderRadius: 14, padding: 10, textAlign: "center" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 170, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 10 }} />
                 <b>{p.name}</b><div style={{ fontSize: 13 }}>{p.pos} · {p.club} · força {p.ovr}</div>
@@ -310,14 +310,26 @@ export default function Home() {
             <p><b>O que acontece se eu fechar a aba?</b> A partida acaba para você. Crie outra sala quando voltar.</p>
           </section>
 
+          
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+            <h2>Times do jogo</h2>
+            <p>Mais completo e mais rápido: jogadores de times do Brasil e lendas do mundo inteiro, com foto e força.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
+              {[["Times do Brasil","Flamengo, Palmeiras, Corinthians, São Paulo, Internacional, Grêmio, Atlético-MG, Botafogo, Fluminense, Santos e mais da Série A e da Série B."],
+                ["Times da América","Boca Juniors, River Plate, Peñarol, Nacional, Colo-Colo, América do México, Inter Miami e os gigantes do continente."],
+                ["Times da Europa","Real Madrid, Barcelona, Bayern de Munique, Paris Saint-Germain, Inter de Milão, Milan, Juventus e Borussia Dortmund."],
+                ["Times da Inglaterra","Manchester City, Liverpool, Arsenal, Chelsea, Manchester United, Tottenham e Newcastle."]]
+                .map(([t,d]) => (<div key={t} className="carta-hover" style={{ border: "1px solid #e5e7eb", borderRadius: 14, padding: 16 }}><h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p></div>))}
+            </div>
+          </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 — jogo de fã, sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>
             </p>
           </footer>
-        </main>
+        </main></>
       </div>
     );
   }
@@ -336,10 +348,10 @@ export default function Home() {
     <div>
       <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb" }}>
         <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
-        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda do jogo: pila 🪙</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
+        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
         <button onClick={() => location.reload()} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
       </header>
-      <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
+      <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03); box-shadow:0 18px 36px rgba(0,0,0,.18)}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
         {!state && (
           <section style={card}>
             <h2>Montar seu time</h2>
@@ -407,7 +419,7 @@ export default function Home() {
               ) : pl ? (
                 <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={pl.img} alt={pl.name} referrerPolicy="no-referrer"
+                  <img className="carta-hover" src={pl.img} alt={pl.name} referrerPolicy="no-referrer"
                     onError={(e) => { if (pl.thumb && e.currentTarget.src !== pl.thumb) e.currentTarget.src = pl.thumb; }}
                     style={{ width: 210, height: 250, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 14 }} />
                   <div>
@@ -448,7 +460,7 @@ export default function Home() {
             </div>
           </>
         )}
-      <footer style={{textAlign:"center",padding:"14px 0 26px"}}><a href="/termos" style={{color:"#ffd400"}}>Termos de Uso</a>{" · "}<a href="/privacidade" style={{color:"#ffd400"}}>Política de Privacidade</a></footer></main>
+      <footer style={{textAlign:"center",padding:"14px 0 26px"}}><a href="/termos" style={{color:"#ffd400"}}>Termos de Uso</a>{" · "}<a href="/privacidade" style={{color:"#ffd400"}}>Política de Privacidade</a></footer></main></>
     </div>
   );
 }
