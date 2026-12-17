@@ -378,6 +378,7 @@ export default function Home() {
             <button onClick={() => setScreen("game")} style={{ background: "#ffd400", border: 0, borderRadius: 12, padding: "17px 34px", fontWeight: 900, fontSize: 20, cursor: "pointer" }}>
               Jogar agora
             </button>
+            <img src="/nota-100-pila.webp" alt="Nota de 100 pila do Leilão dos 100" className="carta-hover" style={{ width: "min(520px,100%)", borderRadius: 18, boxShadow: "0 24px 60px rgba(0,0,0,.25)", margin: "18px auto", display: "block" }} />
             <p style={{ opacity: 0.85 }}>Grátis · sem cadastro · jogue com um amigo de outra casa ou contra o computador</p>
           </section>
 
