@@ -134,7 +134,13 @@ export default function Home() {
     const { default: Peer } = await import("peerjs");
     const code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("");
     isHostRef.current = true; myIdRef.current = "host";
-    const peer = new Peer("cem-pra-cada-" + code, { config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
+    const peer = new Peer("cem-pra-cada-" + code, { config: { iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+        { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+      ] } });
     peerRef.current = peer;
     peer.on("open", () => setState({ phase: "lobby", code, players: [{ id: "host", ...setup(), money: 100, squad: [] }], queue: [], auction: null, log: "" }));
     peer.on("connection", (c) => {
@@ -156,7 +162,13 @@ export default function Home() {
     const { default: Peer } = await import("peerjs");
     isHostRef.current = false;
     myIdRef.current = "guest-" + Math.random().toString(36).slice(2, 7);
-    const peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
+    const peer = new Peer({ config: { iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+        { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+      ] } });
     peerRef.current = peer;
     let tries = 0;
     const tryConnect = () => {
