@@ -36,6 +36,9 @@ export default function Home() {
       setMsg(r.ok ? "Conta salva no banco de dados. Seu nome fica guardado." : "Conta salva neste aparelho. O banco não respondeu agora.");
     } catch { setMsg("Conta salva neste aparelho. O banco não respondeu agora."); } }
     else setMsg("Conta salva neste aparelho. Seu nome de técnico, time e formação ficam guardados."); }
+  function loginGoogle() { const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!url) { setMsg("Login com Google ainda não está ligado."); return; }
+    window.location.href = url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(window.location.origin); }
   function logoutAccount() { localStorage.removeItem("leilao100-conta"); setAccount(null); setCoach(""); setTeam(""); setMsg("Você saiu da conta neste aparelho."); }
   const [musicOn, setMusicOn] = useState(false);
   const [auctionSecs, setAuctionSecs] = useState(20);
@@ -351,7 +354,7 @@ export default function Home() {
             <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
               {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
                        : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
-              <button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
+              <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
               {account && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={logoutAccount}>Sair da conta</button>}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
