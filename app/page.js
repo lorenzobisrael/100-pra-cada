@@ -194,6 +194,10 @@ export default function Home() {
     if (active.every((p) => p.id === a.leader || a.passed.includes(p.id))) closeAuction(s);
   }
   function hostStart(s) {
+    s.phase = "starting"; s.startsAt = Date.now() + 5000; s.log = "O leilão já vai começar..."; update(s);
+    setTimeout(() => { const cur = stateRef.current; if (!cur || cur.phase !== "starting") return; cur.phase = "auction"; nextPlayer(cur); update(cur); }, 5000);
+    s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
+    return;
     s.phase = "auction";
     s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
     nextPlayer(s);
@@ -608,6 +612,7 @@ export default function Home() {
           </section>
         )}
 
+        {state?.phase === "starting" && (<section style={{ ...card, textAlign: "center", padding: 40 }}><h2>O leilão já vai começar...</h2><p>Todo mundo carregando. Prepare os 100 pila.</p><div style={{ fontSize: 64, fontWeight: 900 }}>{Math.max(0, Math.ceil(((state.startsAt || Date.now()) - Date.now()) / 1000))}</div></section>)}
         {state?.phase === "lobby" && (
           <section style={card}>
             <h2>Sala</h2>
