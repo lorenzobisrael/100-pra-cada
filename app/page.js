@@ -171,7 +171,7 @@ export default function Home() {
   return (
     <div>
       <header style={{ background: "#072a18", padding: "14px 18px", borderBottom: "4px solid #ffd400" }}>
-        <h1 style={{ margin: 0, fontSize: 28 }}>100 <span style={{ color: "#ffd400" }}>pra Cada</span></h1>
+        <h1 style={{ margin: 0, fontSize: 28 }}>Leilão <span style={{ color: "#ffd400" }}>dos 100</span></h1>
         <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil</div>
       </header>
       <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
