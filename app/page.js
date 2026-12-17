@@ -730,8 +730,8 @@ export default function Home() {
         <div style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 50, background: "#111827", color: "#fff", borderRadius: 16, padding: 18, boxShadow: "0 18px 50px rgba(0,0,0,.35)" }}>
           <b>Cookies e privacidade</b>
           <p style={{ margin: "6px 0 12px" }}>Usamos cookies para salvar sua conta, suas configurações e entender como o jogo é usado. Ao continuar, você aceita os cookies, a <a href="/privacidade" style={{ color: "#86efac" }}>Política de Privacidade</a> e os <a href="/termos" style={{ color: "#86efac" }}>Termos de Uso</a>.</p>
-          <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Aceito os cookies</button>
-          <button style={btn} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Só os essenciais</button>
+          <button style={{ background: "#159947", color: "#fff", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", cursor: "pointer", marginRight: 8 }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Aceito os cookies</button>
+          <button style={{ background: "#ffd400", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", cursor: "pointer" }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Só os essenciais</button>
         </div>)}
       </>
 </main></>
