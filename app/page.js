@@ -573,7 +573,7 @@ export default function Home() {
           <section style={card}>
             <h2>Sala</h2>
             <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
-            <p>Manda esse código para quem vai jogar com você.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b>
+            <p>Manda esse código para quem vai jogar com você.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b><div style={{ height: 10 }} />
             <label><b>Categoria do leilão</b></label>
             <select style={input} value={categoria} onChange={(e) => { setCategoria(e.target.value); if (stateRef.current) { stateRef.current.categoria = e.target.value; update(stateRef.current); } setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
               <option value="brasileirao">Brasileirão (jogadores que atuam no Brasil)</option>
