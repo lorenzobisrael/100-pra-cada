@@ -194,9 +194,9 @@ export default function Home() {
     if (active.every((p) => p.id === a.leader || a.passed.includes(p.id))) closeAuction(s);
   }
   function hostStart(s) {
-    s.phase = "starting"; s.startsAt = Date.now() + 5000; s.log = "O leilão já vai começar..."; update(s);
-    setTimeout(() => { const cur = stateRef.current; if (!cur || cur.phase !== "starting") return; cur.phase = "auction"; nextPlayer(cur); update(cur); }, 5000);
     s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
+    s.phase = "starting"; s.startsAt = Date.now() + 5000; s.log = "O leilão já vai começar..."; update(s);
+    setTimeout(() => { const cur = stateRef.current; if (!cur || cur.phase !== "starting") return; cur.phase = "auction"; cur.log = ""; nextPlayer(cur); update(cur); }, 5000);
     return;
     s.phase = "auction";
     s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
