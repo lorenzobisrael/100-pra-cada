@@ -13,6 +13,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const basePrice = (pl) => Math.max(1, Math.round((pl.ovr - 70) * 1.1));
 const countPos = (p, pos) => p.squad.filter((i) => PLAYERS[i].pos === pos).length;
 const needs = (p, pos) => countPos(p, pos) < FORM[p.formation][pos];
+const POS_OPTIONS = { GOL: ["GOL"], DEF: ["ZAG", "LE", "LD"], MEI: ["MEI", "VOL", "ME", "MD"], ATA: ["ATA", "PE", "PD"] };
 const maxBid = (p, pos) => (needs(p, pos) ? p.money - (11 - p.squad.length - 1) : 0);
 const score = (p) => p.squad.reduce((s, i) => s + PLAYERS[i].ovr, 0);
 function simulate(players) {
@@ -50,7 +51,7 @@ function Pitch({ p }) {
               <div key={k} style={{ textAlign: "center", width: 76 }}>
                 {pl ? <img src={pl.img} alt={pl.name} referrerPolicy="no-referrer" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover", background: "#fff", border: "3px solid #ffd400" }} />
                     : <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,.25)", border: "2px dashed #fff", margin: "auto", lineHeight: "54px", fontWeight: 900 }}>{pos}</div>}
-                <div style={{ fontSize: 11, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.6)", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr}` : pos}</div>
+                <div style={{ fontSize: 11, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.6)", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr}${p.slots?.[idx] ? " · " + p.slots[idx] : ""}` : pos}</div>
               </div>); })}
         </div>))}
     </div>); }
@@ -149,6 +150,7 @@ export default function Home() {
       const p = s.players.find((x) => x.id === a.leader);
       p.money -= a.bid; p.squad.push(a.idx);
       s.log = `🔨 ${pl.name} é do ${p.team} por ${a.bid} pila!`;
+      if (!p.bot && POS_OPTIONS[pl.pos].length > 1) { s.phase = "choose"; s.choice = { playerId: p.id, idx: a.idx }; s.auction = null; return; }
     } else s.log = `Ninguém quis ${pl.name}. Ele saiu do leilão.`;
     s.auction = null;
     if (s.players.every((p) => p.squad.length >= 11)) s.phase = "market";
@@ -219,6 +221,11 @@ export default function Home() {
           s.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
         if (d.t === "bid") applyBid(s, d.id, d.amount);
         if (d.t === "pass") applyPass(s, d.id);
+        if (d.t === "choose" && s.choice && s.choice.playerId === d.id) {
+          const p = s.players.find((x) => x.id === d.id); p.slots = p.slots || {}; p.slots[s.choice.idx] = d.label;
+          s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${d.label} no ${p.team}.`; s.choice = null; s.phase = "auction";
+          if (s.players.every((x) => x.squad.length >= 11)) s.phase = "market"; else nextPlayer(s);
+        }
         update(s);
       });
     });
@@ -287,6 +294,17 @@ export default function Home() {
     } else setMsg("Proposta de mercado entre amigos chega na próxima versão. Por enquanto, combinem e usem o botão de ir para a final.");
   }
   function goFinal() { const s = stateRef.current; if (!s) return; s.phase = "end"; update(s); }
+  function choosePosition(label) {
+    const s = stateRef.current; if (!s || !s.choice) return;
+    if (isHostRef.current) {
+      const p = s.players.find((x) => x.id === s.choice.playerId);
+      p.slots = p.slots || {}; p.slots[s.choice.idx] = label;
+      s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${label} no ${p.team}.`;
+      s.choice = null; s.phase = "auction";
+      if (s.players.every((x) => x.squad.length >= 11)) s.phase = "market"; else nextPlayer(s);
+      update(s);
+    } else connRef.current?.send({ t: "choose", id: myIdRef.current, label });
+  }
   function pass() {
     const s = stateRef.current;
     if (isHostRef.current) { applyPass(s, myIdRef.current); update(s); }
@@ -504,7 +522,16 @@ export default function Home() {
         {state && state.phase !== "lobby" && (
           <>
             <section style={card}>
-              {state.phase === "market" ? (
+              {state.phase === "choose" && state.choice ? (
+                <>
+                  <h2>Onde {PLAYERS[state.choice.idx].name} vai jogar?</h2>
+                  <p>Escolha a posição dele antes de entrar no time. Depois não muda durante a partida, só no mercado.</p>
+                  {state.choice.playerId === myIdRef.current
+                    ? POS_OPTIONS[PLAYERS[state.choice.idx].pos].map((label) => (
+                        <button key={label} style={{ ...btn, background: "#159947", color: "#fff", fontSize: 20 }} onClick={() => choosePosition(label)}>{label}</button>))
+                    : <p>Esperando o outro técnico escolher a posição…</p>}
+                </>
+              ) : state.phase === "market" ? (
                 <>
                   <h2>Mercado de trocas</h2>
                   <p>{state.log}</p>
