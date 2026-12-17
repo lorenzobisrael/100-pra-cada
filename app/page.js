@@ -282,7 +282,7 @@ export default function Home() {
               <li>Cada técnico começa com <b>100 pila</b>. Os jogadores aparecem em ordem aleatória, um de cada vez, para todos ao mesmo tempo.</li>
               <li>O leilão de cada jogador começa em <b>1 pila</b>. Quem der o maior lance leva e paga do seu orçamento.</li>
               <li>Jogador vendido sai do jogo: ninguém repete jogador entre os times.</li>
-              <li>Complete os 11 da sua formação. No fim, vence quem montou o time mais forte.</li>
+              <li>Complete os 11 da sua formação. Depois do leilão, os times se enfrentam no campeonato: partida simulada com gols, narração e pênaltis se empatar. Quem vencer a final é o campeão!</li>
             </ol>
             <button onClick={() => setScreen("game")} style={{ background: "#159947", color: "#fff", border: 0, borderRadius: 12, padding: "15px 28px", fontWeight: 900, fontSize: 18, cursor: "pointer" }}>
               Montar meu time
@@ -408,9 +408,12 @@ export default function Home() {
             <section style={card}>
               {state.phase === "end" ? (
                 <>
-                  <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>
-                    🏆 {[...state.players].sort((x, y) => score(y) - score(x))[0].team} montou o time mais forte!
-                  </div>
+                  {(() => { const sim = simulate(state.players); return sim ? (<>
+                    <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>🏆 {sim.champion.team} é o campeão!</div>
+                    <h3>Campeonato — a grande final</h3>
+                    <p style={{ fontSize: 24, fontWeight: 900 }}>{sim.a.team} {sim.ga} × {sim.gb} {sim.b.team}{sim.pens ? ` (pênaltis ${sim.pens[0]} × ${sim.pens[1]})` : ""}</p>
+                    {sim.goals.length ? sim.goals.map((g, i) => <p key={i}>⚽ {g.min}&apos; Gol do {g.team}! {g.scorer} balança as redes.</p>) : <p>Final sem gols no tempo normal. Decisão nos pênaltis!</p>}
+                  </>) : null; })()}
                   {[...state.players].sort((x, y) => score(y) - score(x)).map((p) => (
                     <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobraram {p.money} pila</p>
                   ))}
