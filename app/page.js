@@ -20,6 +20,8 @@ export default function Home() {
   const [coach, setCoach] = useState("");
   const [team, setTeam] = useState("");
   const [formation, setFormation] = useState("4-3-3");
+  const [categoria, setCategoria] = useState("brasileirao");
+  const [timeFavorito, setTimeFavorito] = useState("Internacional");
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
@@ -126,7 +128,7 @@ export default function Home() {
   }
   function hostStart(s) {
     s.phase = "auction";
-    s.queue = shuffle(PLAYERS.map((_, i) => i)); // ordem aleatória
+    s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
     nextPlayer(s);
     update(s);
   }
@@ -164,7 +166,7 @@ export default function Home() {
         { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
       ] } });
     peerRef.current = peer;
-    peer.on("open", () => setState({ phase: "lobby", code, players: [{ id: "host", ...setup(), money: 100, squad: [] }], queue: [], auction: null, log: "" }));
+    peer.on("open", () => setState({ phase: "lobby", code, players: [{ id: "host", ...setup(), money: 100, squad: [] }], categoria, queue: [], auction: null, log: "" }));
     peer.on("connection", (c) => {
       connRef.current = c;
       c.on("data", (d) => {
@@ -213,7 +215,7 @@ export default function Home() {
     const s = { phase: "lobby", code: "SOLO", players: [
       { id: "host", ...setup(), money: 100, squad: [] },
       { id: "bot", coach: "Computador", team: "Robô FC", formation: "4-3-3", money: 100, squad: [], bot: true },
-    ], queue: [], auction: null, log: "" };
+    ], queue: [], auction: null, log: "", categoria };
     setState(s); hostStart(s);
   }
   function bid(add) {
@@ -364,6 +366,17 @@ export default function Home() {
             <input style={input} value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Ex.: Lorenzo" />
             <label><b>Nome do time</b></label>
             <input style={input} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Elizabeth FC" />
+            <label><b>Categoria do leilão</b></label>
+            <select style={input} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+              <option value="brasileirao">Brasileirão (jogadores que atuam no Brasil)</option>
+              <option value="america">América (craques das Américas)</option>
+              <option value="europa">Europa (craques europeus)</option>
+              <option value="inglaterra">Inglaterra (Premier League)</option>
+            </select>
+            <label><b>Seu time do coração</b></label>
+            <select style={input} value={timeFavorito} onChange={(e) => setTimeFavorito(e.target.value)}>
+              {["Internacional","Grêmio","Flamengo","Palmeiras","Corinthians","São Paulo","Santos","Botafogo","Fluminense","Vasco","Atlético-MG","Cruzeiro","Bahia","Fortaleza","Athletico-PR","Real Madrid","Barcelona","Manchester City","Liverpool","Arsenal","Boca Juniors","River Plate","Outro"].map((t) => <option key={t}>{t}</option>)}
+            </select>
             <label><b>Formação</b></label>
             <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
               {Object.keys(FORM).map((f) => <option key={f}>{f}</option>)}
