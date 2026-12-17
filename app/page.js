@@ -22,6 +22,29 @@ export default function Home() {
   const [formation, setFormation] = useState("4-3-3");
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState("");
+  const [screen, setScreen] = useState("landing");
+  const [musicOn, setMusicOn] = useState(false);
+  const musicRef = useRef(null);
+  function toggleMusic() {
+    if (musicRef.current) { musicRef.current.stop(); musicRef.current = null; setMusicOn(false); return; }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const gain = ctx.createGain(); gain.gain.value = 0.05; gain.connect(ctx.destination);
+    const notes = [262, 330, 392, 330, 294, 370, 440, 370, 262, 330, 392, 523, 494, 440, 392, 330];
+    let i = 0, stopped = false;
+    const play = () => { if (stopped) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle"; o.frequency.value = notes[i % notes.length];
+      g.gain.setValueAtTime(0.9, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.42);
+      o.connect(g); g.connect(gain); o.start(); o.stop(ctx.currentTime + 0.45); i++;
+      musicRef.current.timer = setTimeout(play, 460); };
+    musicRef.current = { stop: () => { stopped = true; clearTimeout(musicRef.current?.timer); ctx.close(); } };
+    play(); setMusicOn(true);
+  }
+  const Logo = () => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      <svg width="44" height="44" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#ffd400" stroke="#b8860b" strokeWidth="6"/><circle cx="50" cy="50" r="36" fill="none" stroke="#b8860b" strokeWidth="3" strokeDasharray="5 5"/><text x="50" y="60" textAnchor="middle" fontSize="30" fontWeight="900" fill="#7a5200">100</text></svg>
+      <span>Leilão <span style={{ color: "#ffd400" }}>dos 100</span></span>
+    </span>);
   const [state, setState] = useState(null);
   const [, setTick] = useState(0);
   const peerRef = useRef(null);
@@ -53,7 +76,7 @@ export default function Home() {
     if (a.leader) {
       const p = s.players.find((x) => x.id === a.leader);
       p.money -= a.bid; p.squad.push(a.idx);
-      s.log = `🔨 ${pl.name} é do ${p.team} por R$ ${a.bid}!`;
+      s.log = `🔨 ${pl.name} é do ${p.team} por ${a.bid} contos!`;
     } else s.log = `Ninguém quis ${pl.name}. Ele saiu do leilão.`;
     s.auction = null;
     if (s.players.every((p) => p.squad.length >= 11)) s.phase = "end";
@@ -65,7 +88,7 @@ export default function Home() {
     if (!p || a.leader === id || amount <= a.bid || amount > maxBid(p, pl.pos)) return;
     a.bid = amount; a.leader = id; a.passed = a.passed.filter((x) => x !== id);
     a.ends = Math.max(a.ends, Date.now() + 6000);
-    s.log = `${p.team} deu R$ ${amount} em ${pl.name}!`;
+    s.log = `${p.team} deu ${amount} contos em ${pl.name}!`;
   }
   function applyPass(s, id) {
     const a = s.auction; if (!a || a.leader === id) return;
@@ -158,6 +181,91 @@ export default function Home() {
     else connRef.current?.send({ t: "pass", id: myIdRef.current });
   }
 
+
+  if (screen === "landing" && !state) {
+    const stars = ["Neymar", "Giorgian De Arrascaeta", "Memphis Depay", "Hulk", "Pedro", "Gabriel Barbosa"]
+      .map((n) => PLAYERS.find((p) => p.name.toLowerCase().includes(n.split(" ").pop().toLowerCase()))).filter(Boolean).slice(0, 6);
+    return (
+      <div>
+        <header style={{ background: "#072a18", padding: "14px 18px", borderBottom: "4px solid #ffd400", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
+          <nav style={{ display: "flex", gap: 16 }}>
+            <button onClick={toggleMusic} style={{ background: "transparent", color: "#ffd400", border: "2px solid #ffd400", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}>{musicOn ? "🔇 Parar música" : "🎵 Música"}</button><a href="#como-joga" style={{ color: "#fff" }}>Como joga</a>
+            <a href="/termos" style={{ color: "#fff" }}>Termos de Uso</a>
+            <a href="/privacidade" style={{ color: "#fff" }}>Privacidade</a>
+          </nav>
+        </header>
+        <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
+          <section style={{ textAlign: "center", padding: "42px 16px 30px" }}>
+            <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 contos na mão.<br />Um time para montar.<br /><span style={{ color: "#ffd400" }}>Quem leva os craques?</span></div>
+            <p style={{ fontSize: 19, maxWidth: 680, margin: "18px auto" }}>
+              O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
+              Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
+            </p>
+            <button onClick={() => setScreen("game")} style={{ background: "#ffd400", border: 0, borderRadius: 12, padding: "17px 34px", fontWeight: 900, fontSize: 20, cursor: "pointer" }}>
+              ⚽ Jogar agora
+            </button>
+            <p style={{ opacity: 0.85 }}>Grátis · sem cadastro · jogue com um amigo de outra casa ou contra o computador</p>
+          </section>
+
+          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
+            {stars.map((p) => (
+              <div key={p.name} style={{ background: "#fff", color: "#14231a", borderRadius: 14, padding: 10, textAlign: "center" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 170, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 10 }} />
+                <b>{p.name}</b><div style={{ fontSize: 13 }}>{p.pos} · {p.club} · força {p.ovr}</div>
+              </div>
+            ))}
+          </section>
+
+          <section id="como-joga" style={{ background: "#fff", color: "#14231a", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+            <h2>Como joga</h2>
+            <ol style={{ lineHeight: 1.8, fontSize: 17 }}>
+              <li>Escolha o nome do técnico, o nome do time e a formação.</li>
+              <li>Crie uma sala e mande o código de 5 letras para seu amigo, ou jogue contra o computador.</li>
+              <li>Cada técnico começa com <b>100 contos</b>. Os jogadores aparecem em ordem aleatória, um de cada vez, para todos ao mesmo tempo.</li>
+              <li>O leilão de cada jogador começa em <b>1 conto</b>. Quem der o maior lance leva e paga do seu orçamento.</li>
+              <li>Jogador vendido sai do jogo: ninguém repete jogador entre os times.</li>
+              <li>Complete os 11 da sua formação. No fim, vence quem montou o time mais forte.</li>
+            </ol>
+            <button onClick={() => setScreen("game")} style={{ background: "#159947", color: "#fff", border: 0, borderRadius: 12, padding: "15px 28px", fontWeight: 900, fontSize: 18, cursor: "pointer" }}>
+              Montar meu time
+            </button>
+          </section>
+
+          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 12 }}>
+            {[
+              ["👥 Multiplayer de verdade", "Crie a sala, passe o código e jogue com seu primo ou amigo, cada um da sua casa."],
+              ["📸 Jogadores com foto", "Craques que atuam no Brasil, da Série A e alguns da Série B, todos com foto e força."],
+              ["🧠 Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 reais são seus, a escolha também."],
+              ["🤖 Contra o computador", "Sem amigo por perto? O robô entra no leilão, mas só disputa quem ele realmente quer."],
+            ].map(([t, d]) => (
+              <div key={t} style={{ background: "#0e5230", borderRadius: 14, padding: 18 }}>
+                <h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p>
+              </div>
+            ))}
+          </section>
+
+          <section style={{ background: "#fff", color: "#14231a", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+            <h2>Perguntas rápidas</h2>
+            <p><b>É de graça?</b> Sim. O dinheiro do jogo é de mentira, não tem aposta nem prêmio.</p>
+            <p><b>Precisa criar conta?</b> Não. É só escolher nome de técnico e de time e jogar.</p>
+            <p><b>Posso jogar no celular?</b> Pode, o site funciona no celular e no computador.</p>
+            <p><b>O que acontece se eu fechar a aba?</b> A partida acaba para você. Crie outra sala quando voltar.</p>
+          </section>
+
+          <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
+            <p>Leilão dos 100 — jogo de fã, sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>
+              <a href="/termos" style={{ color: "#ffd400" }}>Termos de Uso</a>{" · "}
+              <a href="/privacidade" style={{ color: "#ffd400" }}>Política de Privacidade</a>
+            </p>
+          </footer>
+        </main>
+      </div>
+    );
+  }
+
   const card = { background: "#fff", color: "#14231a", borderRadius: 16, padding: 18, margin: "14px 0", boxShadow: "0 8px 24px #0005" };
   const input = { width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 17, boxSizing: "border-box" };
   const btn = { background: "#ffd400", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", fontSize: 16, cursor: "pointer", margin: "6px 4px 0 0" };
@@ -171,8 +279,8 @@ export default function Home() {
   return (
     <div>
       <header style={{ background: "#072a18", padding: "14px 18px", borderBottom: "4px solid #ffd400" }}>
-        <h1 style={{ margin: 0, fontSize: 28 }}>Leilão <span style={{ color: "#ffd400" }}>dos 100</span></h1>
-        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil</div>
+        <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
+        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda do jogo: contos 🪙</div><button onClick={toggleMusic} style={{ background: "transparent", color: "#ffd400", border: "2px solid #ffd400", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "🔇 Parar música" : "🎵 Música de fundo"}</button>
       </header>
       <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
         {!state && (
@@ -200,7 +308,7 @@ export default function Home() {
               </div>
             </div>
             <p><b>{msg}</b></p>
-            <p><b>Como joga:</b> cada técnico começa com <b>R$ 100</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
+            <p><b>Como joga:</b> cada técnico começa com <b>100 contos</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
           </section>
         )}
 
@@ -229,7 +337,7 @@ export default function Home() {
                     🏆 {[...state.players].sort((x, y) => score(y) - score(x))[0].team} montou o time mais forte!
                   </div>
                   {[...state.players].sort((x, y) => score(y) - score(x)).map((p) => (
-                    <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobrou R$ {p.money}</p>
+                    <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobraram {p.money} contos</p>
                   ))}
                   <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => location.reload()}>Jogar de novo</button>
                 </>
@@ -243,7 +351,7 @@ export default function Home() {
                     <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{pl.name}</div>
                     <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {pl.ovr}</div>
                     <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>
-                      {a.bid ? `Lance atual: R$ ${a.bid}` : "Lance inicial: R$ 1"}
+                      {a.bid ? `Lance atual: ${a.bid} contos` : "Lance inicial: 1 conto"}
                     </div>
                     <p>{leader ? <>Quem está ganhando: <b>{leader.team}</b></> : "Ninguém deu lance ainda."}</p>
                     <div style={{ fontSize: 44, fontWeight: 900 }}>{secs}s</div>
@@ -266,7 +374,7 @@ export default function Home() {
                 <div key={p.id} style={card}>
                   <h3 style={{ margin: "2px 0" }}>{p.team}</h3>
                   <div>Técnico {p.coach} · {p.formation}</div>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0b6b35" }}>R$ {p.money} restantes</div>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0b6b35" }}>{p.money} contos restantes</div>
                   <div style={{ fontSize: 14, lineHeight: 1.55 }}>
                     {["GOL", "DEF", "MEI", "ATA"].map((pos) => (
                       <div key={pos}><b>{pos}</b> ({countPos(p, pos)}/{FORM[p.formation][pos]}): {p.squad.filter((i) => PLAYERS[i].pos === pos).map((i) => PLAYERS[i].name).join(", ") || "vazio"}</div>
@@ -277,7 +385,7 @@ export default function Home() {
             </div>
           </>
         )}
-      </main>
+      <footer style={{textAlign:"center",padding:"14px 0 26px"}}><a href="/termos" style={{color:"#ffd400"}}>Termos de Uso</a>{" · "}<a href="/privacidade" style={{color:"#ffd400"}}>Política de Privacidade</a></footer></main>
     </div>
   );
 }
