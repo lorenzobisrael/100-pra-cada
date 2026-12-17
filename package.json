@@ -1,1 +1,1 @@
-{"name":"100-pra-cada","version":"1.0.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"next":"14.2.5","react":"18.3.1","react-dom":"18.3.1","peerjs":"1.5.4"}}
+{"name":"leilao-dos-100","version":"1.0.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"next":"14.2.5","react":"18.3.1","react-dom":"18.3.1","peerjs":"1.5.4"}}
