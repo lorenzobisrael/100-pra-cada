@@ -8,7 +8,11 @@ const FORM = {
   "3-5-2": { GOL: 1, DEF: 3, MEI: 5, ATA: 2 },
   "4-2-3-1": { GOL: 1, DEF: 4, MEI: 5, ATA: 1 },
   "3-4-3": { GOL: 1, DEF: 3, MEI: 4, ATA: 3 },
+  "2-1-1 (time de 5)": { GOL: 1, DEF: 2, MEI: 1, ATA: 1 },
+  "1-2-1 (time de 5)": { GOL: 1, DEF: 1, MEI: 2, ATA: 1 },
+  "1-1-2 (time de 5)": { GOL: 1, DEF: 1, MEI: 1, ATA: 2 },
 };
+const teamSize = (p) => Object.values(FORM[p.formation]).reduce((a, b) => a + b, 0);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const basePrice = (pl) => Math.max(1, Math.round((pl.ovr - 70) * 1.1));
 const countPos = (p, pos) => p.squad.filter((i) => PLAYERS[i].pos === pos).length;
@@ -22,7 +26,7 @@ const TEAMS_BY_CATEGORY = {
 const TEAM_LOGOS = {"brasileirao": {"Internacional": "https://r2.thesportsdb.com/images/media/team/badge/c3b8wq1795669610.png", "Grêmio": "https://r2.thesportsdb.com/images/media/team/badge/uvpwyt1473538089.png", "Flamengo": "https://r2.thesportsdb.com/images/media/team/badge/syptwx1473538074.png", "Palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "Corinthians": "https://r2.thesportsdb.com/images/media/team/badge/vvuvps1473538042.png", "São Paulo": "https://r2.thesportsdb.com/images/media/team/badge/sxpupx1473538135.png", "Santos": "https://r2.thesportsdb.com/images/media/team/badge/j8xk9g1679447486.png", "Botafogo": "https://r2.thesportsdb.com/images/media/team/badge/bs5mbw1733004596.png", "Fluminense": "https://r2.thesportsdb.com/images/media/team/badge/stvvwp1473538082.png", "Vasco": "https://r2.thesportsdb.com/images/media/team/badge/ynqlxo1630521109.png", "Atlético-MG": "https://r2.thesportsdb.com/images/media/team/badge/x5lixs1743742872.png", "Cruzeiro": "https://r2.thesportsdb.com/images/media/team/badge/upsvvu1473538059.png", "Bahia": "https://r2.thesportsdb.com/images/media/team/badge/xuvtsv1473539308.png", "Fortaleza": "https://r2.thesportsdb.com/images/media/team/badge/tosmdr1532853458.png", "Athletico-PR": "https://r2.thesportsdb.com/images/media/team/badge/77dogk1795669667.png", "Bragantino": "https://r2.thesportsdb.com/images/media/team/badge/2p7tl41701423595.png", "Mirassol": "https://r2.thesportsdb.com/images/media/team/badge/pw8uo11765900737.png", "Ceará": "https://r2.thesportsdb.com/images/media/team/badge/rxxvyp1464886685.png", "Vitória": "https://r2.thesportsdb.com/images/media/team/badge/tysrrx1473538156.png", "Sport": "https://r2.thesportsdb.com/images/media/team/badge/0ccv781758334788.png"}, "america": {"Boca Juniors": "https://r2.thesportsdb.com/images/media/team/badge/bm7krb1775741582.png", "River Plate": "https://r2.thesportsdb.com/images/media/team/badge/03dmi31645539717.png", "Peñarol": "https://r2.thesportsdb.com/images/media/team/badge/uuwpux1473541171.png", "Nacional": "https://r2.thesportsdb.com/images/media/team/badge/yxi2wi1736387630.png", "Colo-Colo": "https://www.ogol.com.br/img/logos/equipas/2261_imgbank_1741947161.png", "América do México": "https://r2.thesportsdb.com/images/media/team/badge/amy1xs1581857392.png", "Inter Miami": "https://r2.thesportsdb.com/images/media/team/badge/m4it3e1602103647.png", "LA Galaxy": "https://r2.thesportsdb.com/images/media/team/badge/ysyysr1420227188.png", "Atlético Nacional": "https://r2.thesportsdb.com/images/media/team/badge/efl4o41576157720.png", "Olimpia": "https://r2.thesportsdb.com/images/media/team/badge/387so51673691928.png", "Cerro Porteño": "https://r2.thesportsdb.com/images/media/team/badge/xkxqtz1652126507.png", "Libertad": "https://r2.thesportsdb.com/images/media/team/badge/9llbiw1608761052.png", "Universitario": "https://r2.thesportsdb.com/images/media/team/badge/xt290m1603137966.png", "Alianza Lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "LDU": "https://r2.thesportsdb.com/images/media/team/badge/5s45m41797480474.png", "Barcelona de Guayaquil": "https://r2.thesportsdb.com/images/media/team/badge/c5yr001653075296.png", "Flamengo": "https://r2.thesportsdb.com/images/media/team/badge/syptwx1473538074.png", "Palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "Internacional": "https://r2.thesportsdb.com/images/media/team/badge/c3b8wq1795669610.png", "São Paulo": "https://r2.thesportsdb.com/images/media/team/badge/sxpupx1473538135.png"}, "europa": {"Real Madrid": "https://r2.thesportsdb.com/images/media/team/badge/vwvwrw1473502969.png", "Barcelona": "https://r2.thesportsdb.com/images/media/team/badge/wq9sir1639406443.png", "Bayern de Munique": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "PSG": "https://static.challengeplace.com/2021/4/5/7/competitor/21b2576e-6426-44e4-90fe-a19b3c0a7c76.jpg", "Inter de Milão": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "Milan": "https://r2.thesportsdb.com/images/media/team/badge/31vu4p1705226276.png", "Juventus": "https://r2.thesportsdb.com/images/media/team/badge/uxf0gr1742983727.png", "Borussia Dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "Atlético de Madrid": "https://r2.thesportsdb.com/images/media/team/badge/0ulh3q1719984315.png", "Benfica": "https://r2.thesportsdb.com/images/media/team/badge/s5kxf01794325225.png", "Porto": "https://r2.thesportsdb.com/images/media/team/badge/xu47rb1628855600.png", "Sporting": "https://r2.thesportsdb.com/images/media/team/badge/5hiuk71783137875.png", "Ajax": "https://r2.thesportsdb.com/images/media/team/badge/zg9tii1755495289.png", "Napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "Roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "Bayer Leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "RB Leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "Monaco": "https://r2.thesportsdb.com/images/media/team/badge/exjf5l1678808044.png", "Galatasaray": "https://r2.thesportsdb.com/images/media/team/badge/io7jk21767941298.png", "Fenerbahçe": "https://r2.thesportsdb.com/images/media/team/badge/twxxvs1448199691.png"}, "inglaterra": {"Manchester City": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "Liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "Arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "Chelsea": "https://r2.thesportsdb.com/images/media/team/badge/pbf4ul1782638263.png", "Manchester United": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "Tottenham": "https://r2.thesportsdb.com/images/media/team/badge/dfyfhl1604094109.png", "Newcastle": "https://r2.thesportsdb.com/images/media/team/badge/kwaz8w1793219401.png", "Aston Villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "West Ham": "https://r2.thesportsdb.com/images/media/team/badge/yutyxs1467459956.png", "Brighton": "https://r2.thesportsdb.com/images/media/team/badge/ywypts1448810904.png", "Everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "Leicester City": "https://r2.thesportsdb.com/images/media/team/badge/xtxwtu1448813356.png", "Leeds United": "https://r2.thesportsdb.com/images/media/team/badge/jcgrml1756649030.png", "Wolverhampton": "https://r2.thesportsdb.com/images/media/team/badge/u9qr031621593327.png", "Fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "Crystal Palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "Brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "Nottingham Forest": "https://r2.thesportsdb.com/images/media/team/badge/1i2kvh1719918076.png", "Bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/y08nak1534071116.png", "Sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png"}};
 const CATEGORY_NAMES = { brasileirao: "Brasileirão", america: "América", europa: "Europa", inglaterra: "Inglaterra" };
 const POS_OPTIONS = { GOL: ["GOL"], DEF: ["ZAG", "LE", "LD"], MEI: ["MEI", "VOL", "ME", "MD"], ATA: ["ATA", "PE", "PD"] };
-const maxBid = (p, pos) => (needs(p, pos) ? p.money - (11 - p.squad.length - 1) : 0);
+const maxBid = (p, pos) => (needs(p, pos) ? p.money - (teamSize(p) - p.squad.length - 1) : 0);
 const score = (p) => p.squad.reduce((s, i) => s + PLAYERS[i].ovr, 0);
 function simulate(players) {
   const [a, b] = players; if (!b) return null;
@@ -73,6 +77,12 @@ export default function Home() {
   const [marketTarget, setMarketTarget] = useState(null);
   const [marketSwap, setMarketSwap] = useState(null);
   const [marketMoney, setMarketMoney] = useState(0);
+  const [overallHidden, setOverallHidden] = useState(false);
+  const [postura, setPostura] = useState("Equilibrado");
+  const [estilo, setEstilo] = useState("Equilibrado");
+  const [chatText, setChatText] = useState("");
+  const [dark, setDark] = useState(false);
+  const [catalogQ, setCatalogQ] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
@@ -161,7 +171,7 @@ export default function Home() {
       if (!p.bot && POS_OPTIONS[pl.pos].length > 1) { s.phase = "choose"; s.choice = { playerId: p.id, idx: a.idx }; s.auction = null; return; }
     } else s.log = `Ninguém quis ${pl.name}. Ele saiu do leilão.`;
     s.auction = null;
-    if (s.players.every((p) => p.squad.length >= 11)) s.phase = "market";
+    if (s.players.every((p) => p.squad.length >= teamSize(p))) s.phase = "market";
     else setTimeout(() => { const cur = stateRef.current; if (cur && cur.phase === "auction") { nextPlayer(cur); update(cur); } }, 1800);
   }
   function applyBid(s, id, amount) {
@@ -228,11 +238,12 @@ export default function Home() {
         if (d.t === "join" && !s.players.find((p) => p.id === d.id))
           s.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
         if (d.t === "bid") applyBid(s, d.id, d.amount);
+        if (d.t === "chat") s.chat = [...(s.chat || []), { from: d.from, text: String(d.text).slice(0, 120) }].slice(-30);
         if (d.t === "pass") applyPass(s, d.id);
         if (d.t === "choose" && s.choice && s.choice.playerId === d.id) {
           const p = s.players.find((x) => x.id === d.id); p.slots = p.slots || {}; p.slots[s.choice.idx] = d.label;
           s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${d.label} no ${p.team}.`; s.choice = null; s.phase = "auction";
-          if (s.players.every((x) => x.squad.length >= 11)) s.phase = "market"; else nextPlayer(s);
+          if (s.players.every((x) => x.squad.length >= teamSize(x))) s.phase = "market"; else nextPlayer(s);
         }
         update(s);
       });
@@ -301,6 +312,13 @@ export default function Home() {
       update(s);
     } else setMsg("Proposta de mercado entre amigos chega na próxima versão. Por enquanto, combinem e usem o botão de ir para a final.");
   }
+  function sendChat() {
+    const text = chatText.trim().slice(0, 120); if (!text) return;
+    if (/https?:|www\.|\d{4,}/.test(text)) { setMsg("Chat sem links nem telefone."); return; }
+    setChatText("");
+    if (isHostRef.current) { const s = stateRef.current; s.chat = [...(s.chat || []), { from: coach || "Técnico", text }].slice(-30); update(s); }
+    else connRef.current?.send({ t: "chat", from: coach || "Técnico", text });
+  }
   function goFinal() { const s = stateRef.current; if (!s) return; s.phase = "end"; update(s); }
   function choosePosition(label) {
     const s = stateRef.current; if (!s || !s.choice) return;
@@ -309,7 +327,7 @@ export default function Home() {
       p.slots = p.slots || {}; p.slots[s.choice.idx] = label;
       s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${label} no ${p.team}.`;
       s.choice = null; s.phase = "auction";
-      if (s.players.every((x) => x.squad.length >= 11)) s.phase = "market"; else nextPlayer(s);
+      if (s.players.every((x) => x.squad.length >= teamSize(x))) s.phase = "market"; else nextPlayer(s);
       update(s);
     } else connRef.current?.send({ t: "choose", id: myIdRef.current, label });
   }
@@ -408,6 +426,17 @@ export default function Home() {
 
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+            <h2>Catálogo de jogadores</h2>
+            <input style={{ width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 16, boxSizing: "border-box" }} value={catalogQ} onChange={(e) => setCatalogQ(e.target.value)} placeholder="Buscar jogador ou clube..." />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))", gap: 10, marginTop: 12 }}>
+              {PLAYERS.filter((p) => !catalogQ || (p.name + " " + p.club).toLowerCase().includes(catalogQ.toLowerCase())).slice(0, 24).map((p, i) => (
+                <div key={p.name + p.pool + i} className="carta-hover" style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 8, textAlign: "center" }}>
+                  <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 110, objectFit: "contain", background: "#f8fafc", borderRadius: 8 }} />
+                  <b style={{ fontSize: 13 }}>{p.name}</b><div style={{ fontSize: 12 }}>{p.pos} · {p.club} · {p.ovr}</div>
+                </div>))}
+            </div>
+          </section>
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Times do jogo</h2>
             <p>Mais completo e mais rápido: jogadores de times do Brasil e lendas do mundo inteiro, com foto e força.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
@@ -421,8 +450,9 @@ export default function Home() {
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
-            <p><b>Versão atual: 1.3</b></p>
+            <p><b>Versão atual: 1.4</b></p>
             <ul style={{ lineHeight: 1.8 }}>
+              <li><b>1.4 — Auditoria do original:</b> time de 5 ou 11, overall escondido, postura e estilo, chat da sala, catálogo de jogadores com busca, artilharia e compartilhar resultado.</li>
               <li><b>1.3 — A grande atualização:</b> categorias Brasileirão, América, Europa e Inglaterra, time do coração, campinho com fotinhas nas posições, quem passou/ganhando/pensando, mercado de trocas antes da final, campeonato simulado com gols e pênaltis, moeda própria 100 PILA, efeito nas cartas, leilão mais rápido e créditos ao 100 pra Cada.</li>
               <li><b>1.2 — Correção dos jogadores:</b> auditoria completa do elenco, clubes atualizados, aposentados e duplicados fora, fotos corrigidas.</li>
               <li><b>1.1 — Login e banco de dados:</b> conta salva, login com Google, Supabase, WhatsApp opcional e logo nova.</li>
@@ -430,7 +460,7 @@ export default function Home() {
             </ul>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 · versão 1.3 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão 1.4 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>
@@ -490,6 +520,19 @@ export default function Home() {
               <option value={20}>20 segundos — normal</option>
               <option value={30}>30 segundos — tranquilo</option>
             </select>
+            <label><b>Overall escondido</b></label>
+            <select style={input} value={overallHidden ? "sim" : "nao"} onChange={(e) => setOverallHidden(e.target.value === "sim")}>
+              <option value="nao">Mostrar overall dos jogadores</option>
+              <option value="sim">Esconder overall até o fim</option>
+            </select>
+            <label><b>Postura do time</b></label>
+            <select style={input} value={postura} onChange={(e) => setPostura(e.target.value)}>
+              {["Atacar","Equilibrado","Defender","Pressão total"].map((t) => <option key={t}>{t}</option>)}
+            </select>
+            <label><b>Estilo de jogo</b></label>
+            <select style={input} value={estilo} onChange={(e) => setEstilo(e.target.value)}>
+              {["Equilibrado","Toque de bola","Contra-ataque","Bola longa","Jogo pelas pontas","Chute de fora"].map((t) => <option key={t}>{t}</option>)}
+            </select>
             <label><b>Formação</b></label>
             <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
               {Object.keys(FORM).map((f) => <option key={f}>{f}</option>)}
@@ -536,6 +579,12 @@ export default function Home() {
                 Começar o leilão
               </button>
             )}
+            <div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0" }}>
+              <b>Chat da sala</b>
+              {(state.chat || []).map((m, i) => <p key={i} style={{ margin: "4px 0" }}><b>{m.from}:</b> {m.text}</p>)}
+              <input style={{ ...input, maxWidth: 420 }} maxLength={120} value={chatText} onChange={(e) => setChatText(e.target.value)} placeholder="Mensagem (até 120 caracteres)" />
+              <button style={btn} onClick={sendChat}>Enviar</button>
+            </div>
             <p>{state.players.length < 2 ? "Esperando o outro técnico entrar com o código…" : "Todo mundo entrou! Pode começar."}</p>
           </section>
         )}
@@ -582,7 +631,14 @@ export default function Home() {
                   {[...state.players].sort((x, y) => score(y) - score(x)).map((p) => (
                     <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobraram {p.money} pila</p>
                   ))}
+                  <h3>Artilharia da final</h3>
+                  {(() => { const sim = simulate(state.players); const counts = {};
+                    (sim?.goals || []).forEach((g) => { counts[g.scorer] = (counts[g.scorer] || 0) + 1; });
+                    const list = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+                    return list.length ? list.map(([n, c]) => <p key={n}>⚽ {n} — {c} gol{c > 1 ? "s" : ""}</p>) : <p>Ninguém fez gol no tempo normal.</p>; })()}
                   <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => location.reload()}>Jogar de novo</button>
+                  <button style={btn} onClick={() => { const sim = simulate(state.players); const text = sim ? `Leilão dos 100: ${sim.a.team} ${sim.ga} x ${sim.gb} ${sim.b.team}. Campeão: ${sim.champion.team}! Jogue em leilao-dos-100.vercel.app` : "Leilão dos 100";
+                    if (navigator.share) navigator.share({ text }); else { navigator.clipboard?.writeText(text); setMsg("Resultado copiado para compartilhar."); } }}>Compartilhar resultado</button>
                 </>
               ) : pl ? (
                 <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
@@ -592,7 +648,7 @@ export default function Home() {
                     style={{ width: 210, height: 250, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 14 }} />
                   <div>
                     <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{pl.name}</div>
-                    <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {pl.ovr}</div>
+                    <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {overallHidden ? "?" : pl.ovr}</div>
                     <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>
                       {a.bid ? `Lance atual: ${a.bid} pila` : "Lance inicial: 1 pila"}
                     </div>
