@@ -483,6 +483,7 @@ export default function Home() {
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>
             </p>
           </footer>
+        </main></>
 {!cookiesOk && (
         <div style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 50, background: "#111827", color: "#fff", borderRadius: 16, padding: 18 }}>
           <b>Cookies e privacidade</b>
