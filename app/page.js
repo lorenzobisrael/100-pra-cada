@@ -189,8 +189,8 @@ export default function Home() {
 
 
   if (screen === "landing" && !state) {
-    const stars = ["Neymar", "Giorgian De Arrascaeta", "Memphis Depay", "Hulk", "Pedro", "Gabriel Barbosa"]
-      .map((n) => PLAYERS.find((p) => p.name.toLowerCase().includes(n.split(" ").pop().toLowerCase()))).filter(Boolean).slice(0, 6);
+    const stars = ["Mauro Shampoo", "Pelé", "Neymar", "Arrascaeta", "Memphis Depay", "Pedro"]
+      .map((n) => PLAYERS.find((p) => p.name === n)).filter(Boolean);
     return (
       <div>
         <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
