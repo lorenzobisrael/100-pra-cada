@@ -15,6 +15,24 @@ const countPos = (p, pos) => p.squad.filter((i) => PLAYERS[i].pos === pos).lengt
 const needs = (p, pos) => countPos(p, pos) < FORM[p.formation][pos];
 const maxBid = (p, pos) => (needs(p, pos) ? p.money - (11 - p.squad.length - 1) : 0);
 const score = (p) => p.squad.reduce((s, i) => s + PLAYERS[i].ovr, 0);
+function simulate(players) {
+  const [a, b] = players; if (!b) return null;
+  let seed = score(a) * 31 + score(b) * 17 + a.squad.length + 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const avg = (p) => score(p) / Math.max(1, p.squad.length);
+  const goals = [];
+  for (let min = 5; min <= 90; min += 5) {
+    const pa = 0.09 + (avg(a) - avg(b)) * 0.012, pb = 0.09 + (avg(b) - avg(a)) * 0.012;
+    if (rnd() < pa) { const sc = a.squad.map((i) => PLAYERS[i]).filter((x) => x.pos !== "GOL");
+      goals.push({ min, team: a.team, scorer: sc[Math.floor(rnd() * sc.length)]?.name || a.team }); }
+    else if (rnd() < pb) { const sc = b.squad.map((i) => PLAYERS[i]).filter((x) => x.pos !== "GOL");
+      goals.push({ min, team: b.team, scorer: sc[Math.floor(rnd() * sc.length)]?.name || b.team }); }
+  }
+  const ga = goals.filter((g) => g.team === a.team).length, gb = goals.filter((g) => g.team === b.team).length;
+  let pens = null;
+  if (ga === gb) { let x = 0, y = 0; for (let i = 0; i < 5; i++) { if (rnd() < 0.75) x++; if (rnd() < 0.75) y++; } if (x === y) x++; pens = [x, y]; }
+  return { a, b, ga, gb, goals, pens, champion: ga > gb || (pens && pens[0] > pens[1]) ? a : b };
+}
 
 export default function Home() {
   const [coach, setCoach] = useState("");
@@ -48,7 +66,7 @@ export default function Home() {
     window.location.href = url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(window.location.origin); }
   function logoutAccount() { localStorage.removeItem("leilao100-conta"); setAccount(null); setCoach(""); setTeam(""); setMsg("Você saiu da conta neste aparelho."); }
   const [musicOn, setMusicOn] = useState(false);
-  const [auctionSecs, setAuctionSecs] = useState(20);
+  const [auctionSecs, setAuctionSecs] = useState(10);
   const [showSettings, setShowSettings] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   useEffect(() => { const start = () => { if (!musicRef.current) toggleMusic(); window.removeEventListener("pointerdown", start); };
@@ -117,8 +135,10 @@ export default function Home() {
     const p = s.players.find((x) => x.id === id), pl = PLAYERS[a.idx];
     if (!p || a.leader === id || amount <= a.bid || amount > maxBid(p, pl.pos)) return;
     a.bid = amount; a.leader = id; a.passed = a.passed.filter((x) => x !== id);
-    a.ends = Math.max(a.ends, Date.now() + 6000);
+    a.ends = Math.max(a.ends, Date.now() + 3000);
     s.log = `${p.team} deu ${amount} pila em ${pl.name}!`;
+    const active = s.players.filter((x) => needs(x, pl.pos));
+    if (active.every((x) => x.id === a.leader || a.passed.includes(x.id))) closeAuction(s);
   }
   function applyPass(s, id) {
     const a = s.auction; if (!a || a.leader === id) return;
@@ -142,7 +162,7 @@ export default function Home() {
       const a = s.auction;
       if (a) {
         const bot = s.players.find((p) => p.bot), pl = PLAYERS[a.idx];
-        if (bot && a.botWants && a.leader !== "bot" && needs(bot, pl.pos) && Math.random() < 0.35) {
+        if (bot && a.botWants && a.leader !== "bot" && needs(bot, pl.pos) && Math.random() < 0.8) {
           const value = Math.max(1, Math.round(basePrice(pl) * 0.85) + Math.floor(Math.random() * 5) - 2);
           const amt = Math.min(maxBid(bot, pl.pos), Math.max(a.bid + 1, Math.min(value, a.bid + 1 + Math.floor(Math.random() * 4))));
           if (amt > a.bid && amt <= value + 3) applyBid(s, "bot", amt); else applyPass(s, "bot");
