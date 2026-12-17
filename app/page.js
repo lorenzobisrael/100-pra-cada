@@ -136,7 +136,7 @@ export default function Home() {
   }
   const Logo = () => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-      <span className="moeda-hover"><svg width="44" height="44" viewBox="0 0 100 100" aria-label="Moeda do Leilão dos 100"><defs><radialGradient id="moeda100" cx="35%" cy="30%"><stop offset="0%" stopColor="#fff3b0"/><stop offset="55%" stopColor="#ffd400"/><stop offset="100%" stopColor="#d99a00"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#moeda100)" stroke="#9a6a00" strokeWidth="5"/><circle cx="50" cy="50" r="37" fill="none" stroke="#9a6a00" strokeWidth="2.5" strokeDasharray="4 4"/><text x="50" y="47" textAnchor="middle" fontSize="30" fontWeight="900" fill="#7a5200">100</text><text x="50" y="66" textAnchor="middle" fontSize="13" fontWeight="800" letterSpacing="2" fill="#7a5200">PILA</text></svg></span>
+      <img src="/cabra-goat.webp" alt="Cabra GOAT, logo do Leilão dos 100" style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 12 }} />
       <span>Leilão <span style={{ color: "#047857" }}>dos 100</span></span>
     </span>);
   const [state, setState] = useState(null);
