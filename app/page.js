@@ -26,8 +26,16 @@ export default function Home() {
   const [account, setAccount] = useState(null);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
     if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); } } catch {} }, []);
-  function saveAccount() { const a = { coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation };
-    localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a); setMsg("Conta salva neste aparelho. Seu nome de técnico, time e formação ficam guardados."); }
+  async function saveAccount() { const a = { coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation };
+    localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (url && key) { try {
+      const r = await fetch(url + "/rest/v1/contas", { method: "POST",
+        headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify({ nick: a.coach.toLowerCase(), tecnico: a.coach, time: a.team, formacao: a.formation }) });
+      setMsg(r.ok ? "Conta salva no banco de dados. Seu nome fica guardado." : "Conta salva neste aparelho. O banco não respondeu agora.");
+    } catch { setMsg("Conta salva neste aparelho. O banco não respondeu agora."); } }
+    else setMsg("Conta salva neste aparelho. Seu nome de técnico, time e formação ficam guardados."); }
   function logoutAccount() { localStorage.removeItem("leilao100-conta"); setAccount(null); setCoach(""); setTeam(""); setMsg("Você saiu da conta neste aparelho."); }
   const [musicOn, setMusicOn] = useState(false);
   const [auctionSecs, setAuctionSecs] = useState(20);
