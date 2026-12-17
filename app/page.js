@@ -426,7 +426,8 @@ export default function Home() {
             <h2>Catálogo de jogadores</h2>
             <input style={{ width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 16, boxSizing: "border-box" }} value={catalogQ} onChange={(e) => setCatalogQ(e.target.value)} placeholder="Buscar jogador ou clube..." />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))", gap: 10, marginTop: 12 }}>
-              {PLAYERS.filter((p) => !catalogQ || (p.name + " " + p.club).toLowerCase().includes(catalogQ.toLowerCase())).slice(0, 24).map((p, i) => (
+              {PLAYERS.filter((p) => { const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ph/g, "f").replace(/(.)\1+/g, "$1");
+                return !catalogQ || norm(p.name + " " + p.club).includes(norm(catalogQ)); }).slice(0, 24).map((p, i) => (
                 <div key={p.name + p.pool + i} className="carta-hover" style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 8, textAlign: "center" }}>
                   <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 110, objectFit: "contain", background: "#f8fafc", borderRadius: 8 }} />
                   <b style={{ fontSize: 13 }}>{p.name}</b><div style={{ fontSize: 12 }}>{p.pos} · {p.club} · {p.ovr}</div>
@@ -447,7 +448,7 @@ export default function Home() {
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
-            <p><b>Versão atual: 1.4 “Hidrogênio”</b></p>
+            <p><b>Versão atual: 1.5 “Hidrogênio”</b></p>
             <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 será <b>Hélio</b>, 3.0 <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
               {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
@@ -455,11 +456,12 @@ export default function Home() {
                   <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
                   <div style={{ fontSize: 11, fontWeight: n === 1 ? 800 : 500 }}>{nome}</div>
-                  <div style={{ fontSize: 11, color: n === 1 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 1 ? "1.4 atual" : `${n}.0`}</div>
+                  <div style={{ fontSize: 11, color: n === 1 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 1 ? "1.5 atual" : `${n}.0`}</div>
                 </div>
               ))}
             </div>
             <ul style={{ lineHeight: 1.8 }}>
+              <li><b>1.5 “Hidrogênio” — Visual e música:</b> site mais bonito, cartas que seguem o mouse, busca que entende sem acento e com erro de digitação, rodapé completo e música oficial Cem Pila no Bolso.</li>
               <li><b>1.4 “Hidrogênio” — Auditoria do original:</b> time de 5 ou 11, overall escondido, postura e estilo, chat da sala, catálogo de jogadores com busca, artilharia, compartilhar resultado, pênaltis interativos e nomes das versões pela tabela periódica.</li>
               <li><b>1.3 “Hidrogênio” — A grande atualização:</b> categorias Brasileirão, América, Europa e Inglaterra, time do coração, campinho com fotinhas nas posições, quem passou/ganhando/pensando, mercado de trocas antes da final, campeonato simulado com gols e pênaltis, moeda própria 100 PILA, efeito nas cartas, leilão mais rápido e créditos ao 100 pra Cada.</li>
               <li><b>1.2 “Hidrogênio” — Correção dos jogadores:</b> auditoria completa do elenco, clubes atualizados, aposentados e duplicados fora, fotos corrigidas.</li>
@@ -468,10 +470,10 @@ export default function Home() {
             </ul>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 · versão 1.4 “Hidrogênio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão 1.5 “Hidrogênio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
-              <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>
+              <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilao-dos-100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
             </p>
           </footer>
         </main></>
