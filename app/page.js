@@ -443,7 +443,7 @@ export default function Home() {
               </div>))}
           </section>
 <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
-            <h2>Catálogo de jogadores</h2>
+            <h2>Catálogo de jogadores</h2><img src="/cabra-goat.webp" alt="Cabra GOAT, mascote das lendas" className="carta-hover" style={{ width: 180, borderRadius: 18, display: "block", margin: "10px auto" }} /><p style={{ textAlign: "center" }}><b>O GOAT das lendas</b></p>
             <input style={{ width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 16, boxSizing: "border-box" }} value={catalogQ} onChange={(e) => setCatalogQ(e.target.value)} placeholder="Buscar jogador ou clube..." />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))", gap: 10, marginTop: 12 }}>
               {[...new Map(PLAYERS.map((p) => [p.name, p])).values()].filter((p) => { const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ph/g, "f").replace(/(.)\1+/g, "$1");
