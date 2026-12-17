@@ -80,7 +80,7 @@ export default function Home() {
     if (a.leader) {
       const p = s.players.find((x) => x.id === a.leader);
       p.money -= a.bid; p.squad.push(a.idx);
-      s.log = `🔨 ${pl.name} é do ${p.team} por ${a.bid} contos!`;
+      s.log = `🔨 ${pl.name} é do ${p.team} por ${a.bid} pila!`;
     } else s.log = `Ninguém quis ${pl.name}. Ele saiu do leilão.`;
     s.auction = null;
     if (s.players.every((p) => p.squad.length >= 11)) s.phase = "end";
@@ -92,7 +92,7 @@ export default function Home() {
     if (!p || a.leader === id || amount <= a.bid || amount > maxBid(p, pl.pos)) return;
     a.bid = amount; a.leader = id; a.passed = a.passed.filter((x) => x !== id);
     a.ends = Math.max(a.ends, Date.now() + 6000);
-    s.log = `${p.team} deu ${amount} contos em ${pl.name}!`;
+    s.log = `${p.team} deu ${amount} pila em ${pl.name}!`;
   }
   function applyPass(s, id) {
     const a = s.auction; if (!a || a.leader === id) return;
@@ -215,7 +215,7 @@ export default function Home() {
             </section>
           )}
           <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 20, overflow: "hidden" }}>
-            <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 contos na mão.<br />Um time para montar.<br /><span style={{ color: "#047857" }}>Quem leva os craques?</span></div>
+            <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#047857" }}>Quem leva os craques?</span></div>
             <p style={{ fontSize: 19, maxWidth: 680, margin: "18px auto" }}>
               O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
               Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
@@ -241,8 +241,8 @@ export default function Home() {
             <ol style={{ lineHeight: 1.8, fontSize: 17 }}>
               <li>Escolha o nome do técnico, o nome do time e a formação.</li>
               <li>Crie uma sala e mande o código de 5 letras para seu amigo, ou jogue contra o computador.</li>
-              <li>Cada técnico começa com <b>100 contos</b>. Os jogadores aparecem em ordem aleatória, um de cada vez, para todos ao mesmo tempo.</li>
-              <li>O leilão de cada jogador começa em <b>1 conto</b>. Quem der o maior lance leva e paga do seu orçamento.</li>
+              <li>Cada técnico começa com <b>100 pila</b>. Os jogadores aparecem em ordem aleatória, um de cada vez, para todos ao mesmo tempo.</li>
+              <li>O leilão de cada jogador começa em <b>1 pila</b>. Quem der o maior lance leva e paga do seu orçamento.</li>
               <li>Jogador vendido sai do jogo: ninguém repete jogador entre os times.</li>
               <li>Complete os 11 da sua formação. No fim, vence quem montou o time mais forte.</li>
             </ol>
@@ -255,7 +255,7 @@ export default function Home() {
             {[
               ["Multiplayer de verdade", "Crie a sala, passe o código e jogue com seu primo ou amigo, cada um da sua casa."],
               ["Jogadores com foto", "Craques que atuam no Brasil, da Série A e alguns da Série B, todos com foto e força."],
-              ["Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 contos são seus, a escolha também."],
+              ["Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 pila são seus, a escolha também."],
               ["Contra o computador", "Sem amigo por perto? O robô entra no leilão, mas só disputa quem ele realmente quer."],
             ].map(([t, d]) => (
               <div key={t} style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 14, padding: 18, boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
@@ -298,7 +298,7 @@ export default function Home() {
     <div>
       <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb" }}>
         <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
-        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda do jogo: contos 🪙</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
+        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda do jogo: pila 🪙</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
         <button onClick={() => location.reload()} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
       </header>
       <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
@@ -327,7 +327,7 @@ export default function Home() {
               </div>
             </div>
             <p><b>{msg}</b></p>
-            <p><b>Como joga:</b> cada técnico começa com <b>100 contos</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
+            <p><b>Como joga:</b> cada técnico começa com <b>100 pila</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
           </section>
         )}
 
@@ -356,7 +356,7 @@ export default function Home() {
                     🏆 {[...state.players].sort((x, y) => score(y) - score(x))[0].team} montou o time mais forte!
                   </div>
                   {[...state.players].sort((x, y) => score(y) - score(x)).map((p) => (
-                    <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobraram {p.money} contos</p>
+                    <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobraram {p.money} pila</p>
                   ))}
                   <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => location.reload()}>Jogar de novo</button>
                 </>
@@ -370,7 +370,7 @@ export default function Home() {
                     <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{pl.name}</div>
                     <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {pl.ovr}</div>
                     <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>
-                      {a.bid ? `Lance atual: ${a.bid} contos` : "Lance inicial: 1 conto"}
+                      {a.bid ? `Lance atual: ${a.bid} pila` : "Lance inicial: 1 pila"}
                     </div>
                     <p>{leader ? <>Quem está ganhando: <b>{leader.team}</b></> : "Ninguém deu lance ainda."}</p>
                     <div style={{ fontSize: 44, fontWeight: 900 }}>{secs}s</div>
@@ -393,7 +393,7 @@ export default function Home() {
                 <div key={p.id} style={card}>
                   <h3 style={{ margin: "2px 0" }}>{p.team}</h3>
                   <div>Técnico {p.coach} · {p.formation}</div>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0b6b35" }}>{p.money} contos restantes</div>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0b6b35" }}>{p.money} pila restantes</div>
                   <div style={{ fontSize: 14, lineHeight: 1.55 }}>
                     {["GOL", "DEF", "MEI", "ATA"].map((pos) => (
                       <div key={pos}><b>{pos}</b> ({countPos(p, pos)}/{FORM[p.formation][pos]}): {p.squad.filter((i) => PLAYERS[i].pos === pos).map((i) => PLAYERS[i].name).join(", ") || "vazio"}</div>
