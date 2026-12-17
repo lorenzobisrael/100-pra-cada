@@ -237,7 +237,7 @@ export default function Home() {
             {[
               ["👥 Multiplayer de verdade", "Crie a sala, passe o código e jogue com seu primo ou amigo, cada um da sua casa."],
               ["📸 Jogadores com foto", "Craques que atuam no Brasil, da Série A e alguns da Série B, todos com foto e força."],
-              ["🧠 Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 reais são seus, a escolha também."],
+              ["🧠 Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 contos são seus, a escolha também."],
               ["🤖 Contra o computador", "Sem amigo por perto? O robô entra no leilão, mas só disputa quem ele realmente quer."],
             ].map(([t, d]) => (
               <div key={t} style={{ background: "#0e5230", borderRadius: 14, padding: 18 }}>
