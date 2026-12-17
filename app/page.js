@@ -123,19 +123,10 @@ export default function Home() {
     const f = () => setScrollY(window.scrollY); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   const musicRef = useRef(null);
   function toggleMusic() {
-    if (musicRef.current) { musicRef.current.stop(); musicRef.current = null; setMusicOn(false); return; }
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const gain = ctx.createGain(); gain.gain.value = 0.05; gain.connect(ctx.destination);
-    const notes = [262, 330, 392, 330, 294, 370, 440, 370, 262, 330, 392, 523, 494, 440, 392, 330];
-    let i = 0, stopped = false;
-    const play = () => { if (stopped) return;
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "triangle"; o.frequency.value = notes[i % notes.length];
-      g.gain.setValueAtTime(0.9, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.42);
-      o.connect(g); g.connect(gain); o.start(); o.stop(ctx.currentTime + 0.45); i++;
-      musicRef.current.timer = setTimeout(play, 460); };
-    musicRef.current = { stop: () => { stopped = true; clearTimeout(musicRef.current?.timer); ctx.close(); } };
-    play(); setMusicOn(true);
+    if (musicRef.current) { musicRef.current.pause(); musicRef.current = null; setMusicOn(false); return; }
+    const audio = new Audio("/hino-leilao.mp3"); audio.loop = true; audio.volume = 0.55;
+    audio.play().catch(() => {});
+    musicRef.current = audio; setMusicOn(true);
   }
   const Logo = () => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
