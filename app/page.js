@@ -370,7 +370,10 @@ export default function Home() {
             </section>
           )}
           <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 20, overflow: "hidden" }}>
-            <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#047857" }}>Quem leva os craques?</span></div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center", justifyContent: "center", textAlign: "left" }}>
+              <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#047857" }}>Quem leva os craques?</span></div>
+              <img src="/nota-100-pila.webp" alt="Nota de 100 pila" className="carta-hover" style={{ width: "min(420px,100%)", filter: "drop-shadow(0 0 28px rgba(255,212,0,.75))" }} />
+            </div>
             <p style={{ fontSize: 19, maxWidth: 680, margin: "18px auto" }}>
               O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
               Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
@@ -378,7 +381,6 @@ export default function Home() {
             <button onClick={() => setScreen("game")} style={{ background: "#ffd400", border: 0, borderRadius: 12, padding: "17px 34px", fontWeight: 900, fontSize: 20, cursor: "pointer" }}>
               Jogar agora
             </button>
-            <img src="/nota-100-pila.webp" alt="Nota de 100 pila do Leilão dos 100" className="carta-hover" style={{ width: "min(520px,100%)", borderRadius: 18, boxShadow: "0 24px 60px rgba(0,0,0,.25)", margin: "18px auto", display: "block" }} />
             <p style={{ opacity: 0.85 }}>Grátis · sem cadastro · jogue com um amigo de outra casa ou contra o computador</p>
           </section>
 
