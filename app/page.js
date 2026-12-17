@@ -85,6 +85,12 @@ export default function Home() {
   const [catalogQ, setCatalogQ] = useState("");
   const [teamSizeChoice, setTeamSizeChoice] = useState(11);
   const [cookiesOk, setCookiesOk] = useState(true);
+  useEffect(() => {
+    const tilt = (e) => { const card = e.target.closest?.(".carta-hover"); document.querySelectorAll(".carta-hover").forEach((c) => { if (c !== card) c.style.transform = ""; });
+      if (!card) return; const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(700px) rotateY(${x * 22}deg) rotateX(${-y * 22}deg) translateY(-6px) scale(1.04)`; };
+    window.addEventListener("pointermove", tilt); return () => window.removeEventListener("pointermove", tilt);
+  }, []);
   useEffect(() => { setCookiesOk(localStorage.getItem("leilao100-cookies") === "aceito"); }, []);
   const [penResult, setPenResult] = useState("");
   const [penScore, setPenScore] = useState([0, 0]);
