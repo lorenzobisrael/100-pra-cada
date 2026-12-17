@@ -23,6 +23,12 @@ export default function Home() {
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
+  const [account, setAccount] = useState(null);
+  useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
+    if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); } } catch {} }, []);
+  function saveAccount() { const a = { coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation };
+    localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a); setMsg("Conta salva neste aparelho. Seu nome de técnico, time e formação ficam guardados."); }
+  function logoutAccount() { localStorage.removeItem("leilao100-conta"); setAccount(null); setCoach(""); setTeam(""); setMsg("Você saiu da conta neste aparelho."); }
   const [musicOn, setMusicOn] = useState(false);
   const [auctionSecs, setAuctionSecs] = useState(20);
   const [showSettings, setShowSettings] = useState(false);
@@ -334,6 +340,12 @@ export default function Home() {
             <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
               {Object.keys(FORM).map((f) => <option key={f}>{f}</option>)}
             </select>
+            <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
+              {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
+                       : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
+              <button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
+              {account && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={logoutAccount}>Sair da conta</button>}
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
               <div>
                 <h3>Criar sala</h3>
