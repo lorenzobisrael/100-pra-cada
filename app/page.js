@@ -34,12 +34,36 @@ function simulate(players) {
   return { a, b, ga, gb, goals, pens, champion: ga > gb || (pens && pens[0] > pens[1]) ? a : b };
 }
 
+
+function Pitch({ p }) {
+  const rows = ["ATA", "MEI", "DEF", "GOL"];
+  return (
+    <div style={{ background: "linear-gradient(#159947,#0b6b35)", borderRadius: 14, padding: 12, color: "#fff", minHeight: 340, position: "relative", overflow: "hidden" }}>
+      <div style={{ position: "absolute", inset: 10, border: "2px solid rgba(255,255,255,.55)", borderRadius: 10, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: "50%", top: 10, bottom: 10, width: 2, background: "rgba(255,255,255,.35)", transform: "rotate(90deg)", transformOrigin: "center", display: "none" }} />
+      {rows.map((pos) => (
+        <div key={pos} style={{ display: "flex", justifyContent: "space-around", alignItems: "flex-start", minHeight: 78, position: "relative" }}>
+          {Array.from({ length: FORM[p.formation][pos] }).map((_, k) => {
+            const idx = p.squad.filter((i) => PLAYERS[i].pos === pos)[k];
+            const pl = idx !== undefined ? PLAYERS[idx] : null;
+            return (
+              <div key={k} style={{ textAlign: "center", width: 76 }}>
+                {pl ? <img src={pl.img} alt={pl.name} referrerPolicy="no-referrer" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover", background: "#fff", border: "3px solid #ffd400" }} />
+                    : <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,.25)", border: "2px dashed #fff", margin: "auto", lineHeight: "54px", fontWeight: 900 }}>{pos}</div>}
+                <div style={{ fontSize: 11, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.6)", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr}` : pos}</div>
+              </div>); })}
+        </div>))}
+    </div>); }
+
 export default function Home() {
   const [coach, setCoach] = useState("");
   const [team, setTeam] = useState("");
   const [formation, setFormation] = useState("4-3-3");
   const [categoria, setCategoria] = useState("brasileirao");
   const [timeFavorito, setTimeFavorito] = useState("Internacional");
+  const [marketTarget, setMarketTarget] = useState(null);
+  const [marketSwap, setMarketSwap] = useState(null);
+  const [marketMoney, setMarketMoney] = useState(0);
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
@@ -116,7 +140,7 @@ export default function Home() {
         return;
       }
     }
-    s.phase = "end";
+    s.phase = "market";
   }
   function closeAuction(s) {
     const a = s.auction; if (!a) return;
@@ -127,7 +151,7 @@ export default function Home() {
       s.log = `🔨 ${pl.name} é do ${p.team} por ${a.bid} pila!`;
     } else s.log = `Ninguém quis ${pl.name}. Ele saiu do leilão.`;
     s.auction = null;
-    if (s.players.every((p) => p.squad.length >= 11)) s.phase = "end";
+    if (s.players.every((p) => p.squad.length >= 11)) s.phase = "market";
     else setTimeout(() => { const cur = stateRef.current; if (cur && cur.phase === "auction") { nextPlayer(cur); update(cur); } }, 1800);
   }
   function applyBid(s, id, amount) {
@@ -244,6 +268,25 @@ export default function Home() {
     if (isHostRef.current) { applyBid(s, myIdRef.current, amount); update(s); }
     else connRef.current?.send({ t: "bid", id: myIdRef.current, amount });
   }
+  function proposeMarket() {
+    const s = stateRef.current; if (!s || marketTarget === null || marketSwap === null) return;
+    const meP = s.players.find((p) => p.id === myIdRef.current);
+    const opp = s.players.find((p) => p.id !== myIdRef.current);
+    if (!meP || !opp) return;
+    const target = PLAYERS[marketTarget], swap = PLAYERS[marketSwap];
+    const money = Math.max(0, Math.min(meP.money, Number(marketMoney) || 0));
+    const fair = Math.max(0, Math.round((target.ovr - swap.ovr) * 1.2));
+    if (opp.bot) {
+      if (money >= fair) {
+        opp.squad = opp.squad.filter((i) => i !== marketTarget); opp.squad.push(marketSwap);
+        meP.squad = meP.squad.filter((i) => i !== marketSwap); meP.squad.push(marketTarget);
+        meP.money -= money; opp.money += money;
+        s.log = `Mercado: ${target.name} veio para o ${meP.team}, ${swap.name} foi para o ${opp.team} + ${money} pila.`;
+      } else s.log = `Mercado: o ${opp.team} recusou. Ele quer pelo menos ${fair} pila nessa troca.`;
+      update(s);
+    } else setMsg("Proposta de mercado entre amigos chega na próxima versão. Por enquanto, combinem e usem o botão de ir para a final.");
+  }
+  function goFinal() { const s = stateRef.current; if (!s) return; s.phase = "end"; update(s); }
   function pass() {
     const s = stateRef.current;
     if (isHostRef.current) { applyPass(s, myIdRef.current); update(s); }
@@ -450,7 +493,26 @@ export default function Home() {
         {state && state.phase !== "lobby" && (
           <>
             <section style={card}>
-              {state.phase === "end" ? (
+              {state.phase === "market" ? (
+                <>
+                  <h2>Mercado de trocas</h2>
+                  <p>{state.log}</p>
+                  <p>Antes da final, você pode tentar comprar um jogador do time oponente: escolha quem você quer, quem vai no lugar e quantos pila coloca na troca.</p>
+                  {(() => { const opp = state.players.find((p) => p.id !== myIdRef.current); const meP = state.players.find((p) => p.id === myIdRef.current);
+                    return (<>
+                      <h3>Jogadores do {opp?.team}</h3>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{opp?.squad.map((i) => (
+                        <button key={i} onClick={() => setMarketTarget(i)} style={{ ...btn, background: marketTarget === i ? "#159947" : "#e5e7eb", color: marketTarget === i ? "#fff" : "#111827" }}>{PLAYERS[i].name} {PLAYERS[i].pos} {PLAYERS[i].ovr}</button>))}</div>
+                      <h3>Quem sai do seu time</h3>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{meP?.squad.filter((i) => marketTarget === null || PLAYERS[i].pos === PLAYERS[marketTarget].pos).map((i) => (
+                        <button key={i} onClick={() => setMarketSwap(i)} style={{ ...btn, background: marketSwap === i ? "#159947" : "#e5e7eb", color: marketSwap === i ? "#fff" : "#111827" }}>{PLAYERS[i].name} {PLAYERS[i].pos} {PLAYERS[i].ovr}</button>))}</div>
+                      <p><label><b>Pila na troca</b></label><input style={{ ...input, maxWidth: 160 }} type="number" min="0" value={marketMoney} onChange={(e) => setMarketMoney(e.target.value)} /></p>
+                      <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={proposeMarket}>Fazer proposta</button>
+                      <button style={{ ...btn, background: "#ffd400" }} onClick={goFinal}>Ir para a final</button>
+                      <p><b>{msg}</b></p>
+                    </>); })()}
+                </>
+              ) : state.phase === "end" ? (
                 <>
                   {(() => { const sim = simulate(state.players); return sim ? (<>
                     <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>🏆 {sim.champion.team} é o campeão!</div>
@@ -478,6 +540,7 @@ export default function Home() {
                     <p>{leader ? <>Quem está ganhando: <b>{leader.team}</b></> : "Ninguém deu lance ainda."}</p>
                     <div style={{ fontSize: 44, fontWeight: 900 }}>{secs}s</div>
                     <p>{state.log}</p>
+                    <p>{state.players.map((p) => <span key={p.id} style={{ marginRight: 12 }}>{a.passed.includes(p.id) ? "❌" : a.leader === p.id ? "👑" : "⏳"} {p.team}{a.passed.includes(p.id) ? " passou" : a.leader === p.id ? " ganhando" : " pensando"}</span>)}</p>
                     <div>
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(1)}>Dar lance +1</button>
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(5)}>+5</button>
@@ -497,7 +560,7 @@ export default function Home() {
                   <h3 style={{ margin: "2px 0" }}>{p.team}</h3>
                   <div>Técnico {p.coach} · {p.formation}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, color: "#0b6b35" }}>{p.money} pila restantes</div>
-                  <div style={{ fontSize: 14, lineHeight: 1.55 }}>
+                  <Pitch p={p} /><div style={{ fontSize: 14, lineHeight: 1.55, marginTop: 10 }}>
                     {["GOL", "DEF", "MEI", "ATA"].map((pos) => (
                       <div key={pos}><b>{pos}</b> ({countPos(p, pos)}/{FORM[p.formation][pos]}): {p.squad.filter((i) => PLAYERS[i].pos === pos).map((i) => PLAYERS[i].name).join(", ") || "vazio"}</div>
                     ))}
