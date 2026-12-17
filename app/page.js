@@ -13,6 +13,13 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math
 const basePrice = (pl) => Math.max(1, Math.round((pl.ovr - 70) * 1.1));
 const countPos = (p, pos) => p.squad.filter((i) => PLAYERS[i].pos === pos).length;
 const needs = (p, pos) => countPos(p, pos) < FORM[p.formation][pos];
+const TEAMS_BY_CATEGORY = {
+  brasileirao: ["Internacional","Grêmio","Flamengo","Palmeiras","Corinthians","São Paulo","Santos","Botafogo","Fluminense","Vasco","Atlético-MG","Cruzeiro","Bahia","Fortaleza","Athletico-PR","Bragantino","Mirassol","Ceará","Vitória","Sport"],
+  america: ["Boca Juniors","River Plate","Peñarol","Nacional","Colo-Colo","América do México","Inter Miami","LA Galaxy","Atlético Nacional","Olimpia","Cerro Porteño","Libertad","Universitario","Alianza Lima","LDU","Barcelona de Guayaquil","Flamengo","Palmeiras","Internacional","São Paulo"],
+  europa: ["Real Madrid","Barcelona","Bayern de Munique","PSG","Inter de Milão","Milan","Juventus","Borussia Dortmund","Atlético de Madrid","Benfica","Porto","Sporting","Ajax","Napoli","Roma","Bayer Leverkusen","RB Leipzig","Monaco","Galatasaray","Fenerbahçe"],
+  inglaterra: ["Manchester City","Liverpool","Arsenal","Chelsea","Manchester United","Tottenham","Newcastle","Aston Villa","West Ham","Brighton","Everton","Leicester City","Leeds United","Wolverhampton","Fulham","Crystal Palace","Brentford","Nottingham Forest","Bournemouth","Sunderland"],
+};
+const CATEGORY_NAMES = { brasileirao: "Brasileirão", america: "América", europa: "Europa", inglaterra: "Inglaterra" };
 const POS_OPTIONS = { GOL: ["GOL"], DEF: ["ZAG", "LE", "LD"], MEI: ["MEI", "VOL", "ME", "MD"], ATA: ["ATA", "PE", "PD"] };
 const maxBid = (p, pos) => (needs(p, pos) ? p.money - (11 - p.squad.length - 1) : 0);
 const score = (p) => p.squad.reduce((s, i) => s + PLAYERS[i].ovr, 0);
@@ -459,15 +466,15 @@ export default function Home() {
             <label><b>Nome do time</b></label>
             <input style={input} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Elizabeth FC" />
             <label><b>Categoria do leilão</b></label>
-            <select style={input} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            <select style={input} value={categoria} onChange={(e) => { setCategoria(e.target.value); setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
               <option value="brasileirao">Brasileirão (jogadores que atuam no Brasil)</option>
               <option value="america">América (craques das Américas)</option>
               <option value="europa">Europa (craques europeus)</option>
               <option value="inglaterra">Inglaterra (Premier League)</option>
             </select>
-            <label><b>Seu time do coração</b></label>
-            <select style={input} value={timeFavorito} onChange={(e) => setTimeFavorito(e.target.value)}>
-              {["Internacional","Grêmio","Flamengo","Palmeiras","Corinthians","São Paulo","Santos","Botafogo","Fluminense","Vasco","Atlético-MG","Cruzeiro","Bahia","Fortaleza","Athletico-PR","Real Madrid","Barcelona","Manchester City","Liverpool","Arsenal","Boca Juniors","River Plate","Outro"].map((t) => <option key={t}>{t}</option>)}
+            <label><b>Time que você vai representar nesta categoria</b></label>
+            <select style={input} value={timeFavorito} onChange={(e) => { setTimeFavorito(e.target.value); setTeam(e.target.value); }}>
+              {TEAMS_BY_CATEGORY[categoria].map((t) => <option key={t}>{t}</option>)}
             </select>
             <label><b>Formação</b></label>
             <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
@@ -507,7 +514,7 @@ export default function Home() {
           <section style={card}>
             <h2>Sala</h2>
             <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
-            <p>Manda esse código para quem vai jogar com você.</p>
+            <p>Manda esse código para quem vai jogar com você.</p><p>Categoria da sala: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
             {state.players.map((p) => <p key={p.id}>⚽ <b>{p.team}</b> — técnico {p.coach} · {p.formation}</p>)}
             {isHostRef.current && (
               <button style={{ ...btn, background: "#159947", color: "#fff", opacity: state.players.length < 2 ? 0.4 : 1 }}
