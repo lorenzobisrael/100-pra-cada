@@ -88,7 +88,7 @@ export default function Home() {
   useEffect(() => {
     const tilt = (e) => { const card = e.target.closest?.(".carta-hover"); document.querySelectorAll(".carta-hover").forEach((c) => { if (c !== card) c.style.transform = ""; });
       if (!card) return; const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `perspective(700px) rotateY(${x * 22}deg) rotateX(${-y * 22}deg) translateY(-6px) scale(1.04)`; };
+      card.style.transform = `perspective(700px) rotateY(${x * 38}deg) rotateX(${-y * 38}deg) translateY(-6px) scale(1.04)`; };
     window.addEventListener("pointermove", tilt); return () => window.removeEventListener("pointermove", tilt);
   }, []);
   useEffect(() => { setCookiesOk(localStorage.getItem("leilao100-cookies") === "aceito"); }, []);
@@ -432,7 +432,7 @@ export default function Home() {
             <h2>Catálogo de jogadores</h2>
             <input style={{ width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 16, boxSizing: "border-box" }} value={catalogQ} onChange={(e) => setCatalogQ(e.target.value)} placeholder="Buscar jogador ou clube..." />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))", gap: 10, marginTop: 12 }}>
-              {PLAYERS.filter((p) => { const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ph/g, "f").replace(/(.)\1+/g, "$1");
+              {[...new Map(PLAYERS.map((p) => [p.name, p])).values()].filter((p) => { const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ph/g, "f").replace(/(.)\1+/g, "$1");
                 return !catalogQ || norm(p.name + " " + p.club).includes(norm(catalogQ)); }).slice(0, 24).map((p, i) => (
                 <div key={p.name + p.pool + i} className="carta-hover" style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 8, textAlign: "center" }}>
                   <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 110, objectFit: "contain", background: "#f8fafc", borderRadius: 8 }} />
