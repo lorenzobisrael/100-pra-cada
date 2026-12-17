@@ -7,4 +7,4 @@ export default function Privacidade(){return(<main style={{maxWidth:820,margin:"
 <h2>4. Crianças</h2><p>Como não coletamos dados pessoais, o jogo pode ser usado por crianças com conhecimento dos responsáveis. Não digite informações pessoais reais nos campos de nome de técnico ou de time.</p>
 <h2>5. Seus direitos</h2><p>Como não guardamos seus dados, não há o que apagar ou exportar. Fechar a aba encerra sua participação e apaga o estado da partida do seu navegador.</p>
 <h2>6. Mudanças</h2><p>Se esta política mudar, a nova versão será publicada nesta página com a data de atualização.</p>
-<p><a href="/" style={{color:"#ffd400"}}>← Voltar ao jogo</a></p></main>)}
+<p><a href="/" style={{color:"#047857"}}>← Voltar ao jogo</a></p></main>)}
