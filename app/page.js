@@ -474,19 +474,20 @@ export default function Home() {
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
             <p><b>Versão atual: 3.0 “Lítio”</b></p>
-            <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 será <b>Hélio</b>, 3.0 <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
+            <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 foi <b>Hélio</b>, 3.0 é <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
               {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
-                <div key={n} title={`Versão ${n}.0 — ${nome}`} style={{ width: 76, border: n === 2 ? "2px solid #047857" : "1px solid #e5e7eb", background: n === 2 ? "#ecfdf5" : "#ffffff", borderRadius: 10, padding: "8px 6px", textAlign: "center" }}>
+                <div key={n} title={`Versão ${n}.0 — ${nome}`} style={{ width: 76, border: n === 3 ? "2px solid #047857" : "1px solid #e5e7eb", background: n === 3 ? "#ecfdf5" : "#ffffff", borderRadius: 10, padding: "8px 6px", textAlign: "center" }}>
                   <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
-                  <div style={{ fontSize: 11, fontWeight: n === 2 ? 800 : 500 }}>{nome}</div>
+                  <div style={{ fontSize: 11, fontWeight: n === 3 ? 800 : 500 }}>{nome}</div>
                   <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "3.0 atual" : `${n}.0`}</div>
                 </div>
               ))}
             </div>
             <ul style={{ lineHeight: 1.8 }}>
               <li><b>3.0 “Lítio” — Mascote e logo oficial:</b> cabra GOAT camisa 100 como logo, nota de 100 pila no hero, cards de categoria coloridos e contagem antes do leilão.</li>
+              <li><b>2.1 “Hélio” — Correções:</b> pesquisa do catálogo e contagem de 5 segundos antes do leilão começar.</li>
               <li><b>2.0 “Hélio” — Visual, música e auditoria:</b> site mais bonito, cartas que seguem o mouse, busca que entende sem acento e com erro de digitação, rodapé completo e música oficial Cem Pila no Bolso.</li>
               <li><b>1.2 “Hidrogênio” — Correção dos jogadores:</b> auditoria completa do elenco, clubes atualizados, aposentados e duplicados fora, fotos corrigidas.</li>
               <li><b>1.1 “Hidrogênio” — Login e banco de dados:</b> conta salva, login com Google, Supabase, WhatsApp opcional e logo nova.</li>
