@@ -448,7 +448,7 @@ export default function Home() {
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
-            <p><b>Versão atual: 1.5 “Hidrogênio”</b></p>
+            <p><b>Versão atual: 2.0 “Hélio”</b></p>
             <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 será <b>Hélio</b>, 3.0 <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
               {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
@@ -456,21 +456,19 @@ export default function Home() {
                   <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
                   <div style={{ fontSize: 11, fontWeight: n === 1 ? 800 : 500 }}>{nome}</div>
-                  <div style={{ fontSize: 11, color: n === 1 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 1 ? "1.5 atual" : `${n}.0`}</div>
+                  <div style={{ fontSize: 11, color: n === 1 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 1 ? "2.0 atual" : `${n}.0`}</div>
                 </div>
               ))}
             </div>
             <ul style={{ lineHeight: 1.8 }}>
-              <li><b>1.5 “Hidrogênio” — Visual e música:</b> site mais bonito, cartas que seguem o mouse, busca que entende sem acento e com erro de digitação, rodapé completo e música oficial Cem Pila no Bolso.</li>
-              <li><b>1.4 “Hidrogênio” — Auditoria do original:</b> time de 5 ou 11, overall escondido, postura e estilo, chat da sala, catálogo de jogadores com busca, artilharia, compartilhar resultado, pênaltis interativos e nomes das versões pela tabela periódica.</li>
-              <li><b>1.3 “Hidrogênio” — A grande atualização:</b> categorias Brasileirão, América, Europa e Inglaterra, time do coração, campinho com fotinhas nas posições, quem passou/ganhando/pensando, mercado de trocas antes da final, campeonato simulado com gols e pênaltis, moeda própria 100 PILA, efeito nas cartas, leilão mais rápido e créditos ao 100 pra Cada.</li>
+              <li><b>2.0 “Hélio” — Visual, música e auditoria:</b> site mais bonito, cartas que seguem o mouse, busca que entende sem acento e com erro de digitação, rodapé completo e música oficial Cem Pila no Bolso.</li>
               <li><b>1.2 “Hidrogênio” — Correção dos jogadores:</b> auditoria completa do elenco, clubes atualizados, aposentados e duplicados fora, fotos corrigidas.</li>
               <li><b>1.1 “Hidrogênio” — Login e banco de dados:</b> conta salva, login com Google, Supabase, WhatsApp opcional e logo nova.</li>
               <li><b>1.0 “Hidrogênio” — O começo:</b> leilão multiplayer com código de sala, 100 pila para cada técnico, robô seletivo, música e configurações.</li>
             </ul>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 · versão 1.5 “Hidrogênio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão 2.0 “Hélio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilao-dos-100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
