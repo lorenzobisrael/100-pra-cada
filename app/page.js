@@ -191,19 +191,19 @@ export default function Home() {
       .map((n) => PLAYERS.find((p) => p.name.toLowerCase().includes(n.split(" ").pop().toLowerCase()))).filter(Boolean).slice(0, 6);
     return (
       <div>
-        <header style={{ background: "#072a18", padding: "14px 18px", borderBottom: "4px solid #ffd400", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
           <nav style={{ display: "flex", gap: 16 }}>
-            <button onClick={toggleMusic} style={{ background: "transparent", color: "#ffd400", border: "2px solid #ffd400", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}>{musicOn ? "🔇 Parar música" : "🎵 Música"}</button><a href="#como-joga" style={{ color: "#fff" }}>Como joga</a>
-            <button onClick={() => setShowSettings(!showSettings)} style={{ background: "rgba(255,255,255,.14)", backdropFilter: "blur(8px)", color: "#fff", border: "1px solid rgba(255,255,255,.4)", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}>⚙️ Configurações</button>
-            <a href="/termos" style={{ color: "#fff" }}>Termos de Uso</a>
-            <a href="/privacidade" style={{ color: "#fff" }}>Privacidade</a>
+            <button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}>{musicOn ? "Parar música" : "Música"}</button><a href="#como-joga" style={{ color: "#374151", textDecoration: "none", fontWeight: 600 }}>Como joga</a>
+            <button onClick={() => setShowSettings(!showSettings)} style={{ background: "#f3f4f6", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}>Configurações</button>
+            <a href="/termos" style={{ color: "#374151", textDecoration: "none", fontWeight: 600 }}>Termos de Uso</a>
+            <a href="/privacidade" style={{ color: "#374151", textDecoration: "none", fontWeight: 600 }}>Privacidade</a>
           </nav>
         </header>
         <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
           {showSettings && (
-            <section style={{ background: "rgba(255,255,255,.12)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,.35)", borderRadius: 18, padding: 18, marginBottom: 14 }}>
-              <h3 style={{ marginTop: 0 }}>⚙️ Configurações</h3>
+            <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 1px 3px rgba(16,24,40,.08)", padding: 18, marginBottom: 14 }}>
+              <h3 style={{ marginTop: 0 }}>Configurações</h3>
               <p>Tempo de cada leilão:
                 {[10, 20, 30].map((s) => (
                   <button key={s} onClick={() => setAuctionSecs(s)} style={{ marginLeft: 8, background: auctionSecs === s ? "#ffd400" : "rgba(255,255,255,.2)", color: auctionSecs === s ? "#061a33" : "#fff", border: 0, borderRadius: 99, padding: "7px 16px", fontWeight: "bold", cursor: "pointer" }}>{s}s</button>
@@ -214,14 +214,14 @@ export default function Home() {
               </p>
             </section>
           )}
-          <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "linear-gradient(160deg,#061a33 0%,#0b5fa5 55%,#0e7a3d 130%)", borderRadius: 22, boxShadow: "0 16px 40px rgba(0,0,0,.4)", overflow: "hidden" }}>
-            <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 contos na mão.<br />Um time para montar.<br /><span style={{ color: "#ffd400" }}>Quem leva os craques?</span></div>
+          <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 20, overflow: "hidden" }}>
+            <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 contos na mão.<br />Um time para montar.<br /><span style={{ color: "#047857" }}>Quem leva os craques?</span></div>
             <p style={{ fontSize: 19, maxWidth: 680, margin: "18px auto" }}>
               O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
               Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
             </p>
             <button onClick={() => setScreen("game")} style={{ background: "#ffd400", border: 0, borderRadius: 12, padding: "17px 34px", fontWeight: 900, fontSize: 20, cursor: "pointer" }}>
-              ⚽ Jogar agora
+              Jogar agora
             </button>
             <p style={{ opacity: 0.85 }}>Grátis · sem cadastro · jogue com um amigo de outra casa ou contra o computador</p>
           </section>
@@ -236,7 +236,7 @@ export default function Home() {
             ))}
           </section>
 
-          <section id="como-joga" style={{ background: "#fff", color: "#14231a", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+          <section id="como-joga" style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0", boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
             <h2>Como joga</h2>
             <ol style={{ lineHeight: 1.8, fontSize: 17 }}>
               <li>Escolha o nome do técnico, o nome do time e a formação.</li>
@@ -253,18 +253,18 @@ export default function Home() {
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 12 }}>
             {[
-              ["👥 Multiplayer de verdade", "Crie a sala, passe o código e jogue com seu primo ou amigo, cada um da sua casa."],
-              ["📸 Jogadores com foto", "Craques que atuam no Brasil, da Série A e alguns da Série B, todos com foto e força."],
-              ["🧠 Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 contos são seus, a escolha também."],
-              ["🤖 Contra o computador", "Sem amigo por perto? O robô entra no leilão, mas só disputa quem ele realmente quer."],
+              ["Multiplayer de verdade", "Crie a sala, passe o código e jogue com seu primo ou amigo, cada um da sua casa."],
+              ["Jogadores com foto", "Craques que atuam no Brasil, da Série A e alguns da Série B, todos com foto e força."],
+              ["Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 contos são seus, a escolha também."],
+              ["Contra o computador", "Sem amigo por perto? O robô entra no leilão, mas só disputa quem ele realmente quer."],
             ].map(([t, d]) => (
-              <div key={t} style={{ background: "#0e5230", borderRadius: 14, padding: 18 }}>
+              <div key={t} style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 14, padding: 18, boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
                 <h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p>
               </div>
             ))}
           </section>
 
-          <section style={{ background: "#fff", color: "#14231a", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0", boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
             <h2>Perguntas rápidas</h2>
             <p><b>É de graça?</b> Sim. O dinheiro do jogo é de mentira, não tem aposta nem prêmio.</p>
             <p><b>Precisa criar conta?</b> Não. É só escolher nome de técnico e de time e jogar.</p>
@@ -275,8 +275,8 @@ export default function Home() {
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
             <p>Leilão dos 100 — jogo de fã, sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
-              <a href="/termos" style={{ color: "#ffd400" }}>Termos de Uso</a>{" · "}
-              <a href="/privacidade" style={{ color: "#ffd400" }}>Política de Privacidade</a>
+              <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
+              <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>
             </p>
           </footer>
         </main>
@@ -284,7 +284,7 @@ export default function Home() {
     );
   }
 
-  const card = { background: "rgba(255,255,255,0.92)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", color: "#0a1f33", borderRadius: 18, padding: 18, margin: "14px 0", boxShadow: "0 12px 32px rgba(0,0,0,.35)", border: "1px solid rgba(255,255,255,.5)" };
+  const card = { background: "#ffffff", color: "#111827", borderRadius: 16, padding: 20, margin: "14px 0", boxShadow: "0 1px 3px rgba(16,24,40,.08)", border: "1px solid #e5e7eb" };
   const input = { width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 17, boxSizing: "border-box" };
   const btn = { background: "#ffd400", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", fontSize: 16, cursor: "pointer", margin: "6px 4px 0 0" };
   const me = state?.players.find((p) => p.id === myIdRef.current);
@@ -296,10 +296,10 @@ export default function Home() {
 
   return (
     <div>
-      <header style={{ background: "#072a18", padding: "14px 18px", borderBottom: "4px solid #ffd400" }}>
+      <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb" }}>
         <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
-        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda do jogo: contos 🪙</div><button onClick={toggleMusic} style={{ background: "transparent", color: "#ffd400", border: "2px solid #ffd400", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "🔇 Parar música" : "🎵 Música de fundo"}</button>
-        <button onClick={() => location.reload()} style={{ background: "transparent", color: "#fff", border: "2px solid rgba(255,255,255,.5)", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>🚪 Sair</button>
+        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda do jogo: contos 🪙</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
+        <button onClick={() => location.reload()} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
       </header>
       <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
         {!state && (
