@@ -8,4 +8,4 @@ export default function Termos(){return(<main style={{maxWidth:820,margin:"auto"
 <h2>5. Disponibilidade</h2><p>O jogo é oferecido "como está", sem garantia de funcionamento contínuo. Podemos alterar regras, jogadores, preços e funcionalidades a qualquer momento para melhorar a experiência.</p>
 <h2>6. Idade</h2><p>O jogo é livre para todas as idades e não envolve apostas nem dinheiro real. Menores devem jogar com conhecimento dos responsáveis, como em qualquer site.</p>
 <h2>7. Contato</h2><p>Dúvidas sobre estes termos podem ser enviadas pelo repositório do projeto no GitHub.</p>
-<p><a href="/" style={{color:"#047857"}}>← Voltar ao jogo</a></p></main>)}
+<p><a href="/" style={{color:"#047857"}}>← Voltar ao jogo</a></p><h2>Créditos e inspiração</h2><p>O Leilão dos 100 é um jogo de fã, feito por diversão, baseado e inspirado no jogo 100 pra Cada, de 100pracada.thefenomeno.com. Todos os créditos da ideia original são dos criadores do 100 pra Cada e do The Fenômeno. Este site não é afiliado a eles, nem a clubes, ligas ou jogadores.</p></main>)}
