@@ -83,6 +83,9 @@ export default function Home() {
   const [chatText, setChatText] = useState("");
   const [dark, setDark] = useState(false);
   const [catalogQ, setCatalogQ] = useState("");
+  const [penResult, setPenResult] = useState("");
+  const [penScore, setPenScore] = useState([0, 0]);
+  const [penRound, setPenRound] = useState(0);
   const [joinCode, setJoinCode] = useState("");
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
@@ -631,6 +634,18 @@ export default function Home() {
                   {[...state.players].sort((x, y) => score(y) - score(x)).map((p) => (
                     <p key={p.id}><b>{p.team}</b> (técnico {p.coach}) — força total {score(p)} · sobraram {p.money} pila</p>
                   ))}
+                  <h3>Pênaltis interativos</h3>
+                  <p>Treine a decisão: escolha o canto para bater. Você {penScore[0]} × {penScore[1]} goleiro · cobrança {Math.min(penRound + 1, 5)} de 5</p>
+                  <div>{["Esquerda", "Meio", "Direita"].map((corner) => (
+                    <button key={corner} style={{ ...btn, background: "#159947", color: "#fff" }} disabled={penRound >= 5} onClick={() => {
+                      const keeper = ["Esquerda", "Meio", "Direita"][Math.floor(Math.random() * 3)];
+                      const goal = keeper !== corner;
+                      setPenScore(([a, b]) => [a + (goal ? 1 : 0), b + (goal ? 0 : 1)]);
+                      setPenRound((r) => r + 1);
+                      setPenResult(goal ? `GOL! Você bateu na ${corner.toLowerCase()} e o goleiro foi para ${keeper.toLowerCase()}.` : `DEFENDEU! O goleiro adivinhou a ${corner.toLowerCase()}.`);
+                    }}>{corner}</button>))}
+                  </div>
+                  <p><b>{penResult}</b>{penRound >= 5 ? (penScore[0] > penScore[1] ? " Você venceu a disputa de pênaltis!" : " O goleiro venceu dessa vez.") : ""}</p>
                   <h3>Artilharia da final</h3>
                   {(() => { const sim = simulate(state.players); const counts = {};
                     (sim?.goals || []).forEach((g) => { counts[g.scorer] = (counts[g.scorer] || 0) + 1; });
