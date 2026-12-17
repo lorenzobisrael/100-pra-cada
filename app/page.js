@@ -428,7 +428,20 @@ export default function Home() {
           </section>
 
           
-          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 14, margin: "18px 0" }}>
+            {[
+              ["brasileirao", "Brasileirão", "Os craques que atuam no Brasil, da Série A e da Série B.", "linear-gradient(135deg,#009739,#ffdf00)", "#062b16"],
+              ["america", "América", "Gigantes de todo o continente, da Argentina aos Estados Unidos.", "linear-gradient(135deg,#75aadb,#f6b40e)", "#10233b"],
+              ["europa", "Futebol Europeu", "Os gigantes da Europa, de Real Madrid a Bayern. Time de 5 ou de 11.", "linear-gradient(135deg,#0b2a8f,#2563eb)", "#ffffff"],
+              ["inglaterra", "Inglaterra", "O clima da Premier League, com os craques ingleses.", "linear-gradient(135deg,#37003c,#00ff85)", "#ffffff"],
+            ].map(([cat, title, desc, bg, fg]) => (
+              <div key={cat} className="carta-hover" style={{ background: bg, color: fg, borderRadius: 20, padding: 22, minHeight: 190 }}>
+                <h2 style={{ marginTop: 0 }}>{title}</h2><p>{desc}</p>
+                <button onClick={() => { setCategoria(cat); setTimeFavorito(TEAMS_BY_CATEGORY[cat][0]); setTeam(TEAMS_BY_CATEGORY[cat][0]); setScreen("game"); }}
+                  style={{ background: "#ffffff", color: "#111827", border: 0, borderRadius: 12, padding: "12px 20px", fontWeight: 900, cursor: "pointer" }}>Criar sala</button>
+              </div>))}
+          </section>
+<section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Catálogo de jogadores</h2>
             <input style={{ width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 16, boxSizing: "border-box" }} value={catalogQ} onChange={(e) => setCatalogQ(e.target.value)} placeholder="Buscar jogador ou clube..." />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))", gap: 10, marginTop: 12 }}>
