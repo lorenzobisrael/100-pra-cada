@@ -40,7 +40,7 @@ export default function Home() {
     while (s.queue.length) {
       const idx = s.queue.shift(), pl = PLAYERS[idx];
       if (s.players.some((p) => needs(p, pl.pos) && maxBid(p, pl.pos) >= 1)) {
-        s.auction = { idx, bid: 0, leader: null, ends: Date.now() + 20000, passed: [] };
+        s.auction = { idx, bid: 0, leader: null, ends: Date.now() + 20000, passed: [], botWants: Math.random() < (pl.ovr >= 84 ? 0.9 : pl.ovr >= 81 ? 0.65 : pl.ovr >= 78 ? 0.4 : 0.18) };
         s.log = "Novo jogador no leilão!";
         return;
       }
@@ -89,8 +89,8 @@ export default function Home() {
       const a = s.auction;
       if (a) {
         const bot = s.players.find((p) => p.bot), pl = PLAYERS[a.idx];
-        if (bot && a.leader !== "bot" && needs(bot, pl.pos) && Math.random() < 0.45) {
-          const value = basePrice(pl) + Math.floor(Math.random() * 7) - 2;
+        if (bot && a.botWants && a.leader !== "bot" && needs(bot, pl.pos) && Math.random() < 0.35) {
+          const value = Math.max(1, Math.round(basePrice(pl) * 0.85) + Math.floor(Math.random() * 5) - 2);
           const amt = Math.min(maxBid(bot, pl.pos), Math.max(a.bid + 1, Math.min(value, a.bid + 1 + Math.floor(Math.random() * 4))));
           if (amt > a.bid && amt <= value + 3) applyBid(s, "bot", amt); else applyPass(s, "bot");
         }
@@ -148,7 +148,7 @@ export default function Home() {
   }
   function bid(add) {
     const s = stateRef.current, a = s.auction;
-    const amount = (a.bid || basePrice(PLAYERS[a.idx]) - 1) + add;
+    const amount = a.bid + add;
     if (isHostRef.current) { applyBid(s, myIdRef.current, amount); update(s); }
     else connRef.current?.send({ t: "bid", id: myIdRef.current, amount });
   }
@@ -243,7 +243,7 @@ export default function Home() {
                     <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{pl.name}</div>
                     <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {pl.ovr}</div>
                     <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>
-                      {a.bid ? `Lance atual: R$ ${a.bid}` : `Preço sugerido: R$ ${basePrice(pl)}`}
+                      {a.bid ? `Lance atual: R$ ${a.bid}` : "Lance inicial: R$ 1"}
                     </div>
                     <p>{leader ? <>Quem está ganhando: <b>{leader.team}</b></> : "Ninguém deu lance ainda."}</p>
                     <div style={{ fontSize: 44, fontWeight: 900 }}>{secs}s</div>
