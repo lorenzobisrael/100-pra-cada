@@ -24,15 +24,20 @@ export default function Home() {
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
   const [account, setAccount] = useState(null);
+  const [whatsapp, setWhatsapp] = useState("");
+  const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
-    if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); } } catch {} }, []);
-  async function saveAccount() { const a = { coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation };
+    if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
+  async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
+    if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
+    if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
+    const a = { coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
     localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (url && key) { try {
       const r = await fetch(url + "/rest/v1/contas", { method: "POST",
         headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
-        body: JSON.stringify({ nick: a.coach.toLowerCase(), tecnico: a.coach, time: a.team, formacao: a.formation }) });
+        body: JSON.stringify({ nick: a.coach.toLowerCase(), tecnico: a.coach, time: a.team, formacao: a.formation, whatsapp: a.whatsapp || null }) });
       setMsg(r.ok ? "Conta salva no banco de dados. Seu nome fica guardado." : "Conta salva neste aparelho. O banco não respondeu agora.");
     } catch { setMsg("Conta salva neste aparelho. O banco não respondeu agora."); } }
     else setMsg("Conta salva neste aparelho. Seu nome de técnico, time e formação ficam guardados."); }
@@ -66,7 +71,7 @@ export default function Home() {
   const Logo = () => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <span className="moeda-hover"><svg width="44" height="44" viewBox="0 0 100 100" aria-label="Moeda do Leilão dos 100"><defs><radialGradient id="moeda100" cx="35%" cy="30%"><stop offset="0%" stopColor="#fff3b0"/><stop offset="55%" stopColor="#ffd400"/><stop offset="100%" stopColor="#d99a00"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#moeda100)" stroke="#9a6a00" strokeWidth="5"/><circle cx="50" cy="50" r="37" fill="none" stroke="#9a6a00" strokeWidth="2.5" strokeDasharray="4 4"/><text x="50" y="47" textAnchor="middle" fontSize="30" fontWeight="900" fill="#7a5200">100</text><text x="50" y="66" textAnchor="middle" fontSize="13" fontWeight="800" letterSpacing="2" fill="#7a5200">PILA</text></svg></span>
-      <span>Leilão <span style={{ color: "#ffd400" }}>dos 100</span></span>
+      <span>Leilão <span style={{ color: "#047857" }}>dos 100</span></span>
     </span>);
   const [state, setState] = useState(null);
   const [, setTick] = useState(0);
@@ -366,6 +371,12 @@ export default function Home() {
             <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
               {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
                        : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
+              <label><b>WhatsApp (opcional)</b></label>
+              <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 51 99999-9999" inputMode="tel" autoComplete="tel" />
+              <label style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "8px 0", fontSize: 14 }}>
+                <input type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} style={{ marginTop: 3 }} />
+                <span>Autorizo o Leilão dos 100 a me chamar neste WhatsApp sobre novidades do jogo. Posso pedir para parar quando quiser.</span>
+              </label>
               <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
               {account && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={logoutAccount}>Sair da conta</button>}
             </div>
