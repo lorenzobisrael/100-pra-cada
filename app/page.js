@@ -354,7 +354,7 @@ export default function Home() {
             
           </nav>
         </header>
-        <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03); box-shadow:0 18px 36px rgba(0,0,0,.18)}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
+        <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03)}img.carta-hover:hover{box-shadow:none}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
           {showSettings && (
             <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 1px 3px rgba(16,24,40,.08)", padding: 18, marginBottom: 14 }}>
               <h3 style={{ marginTop: 0 }}>Configurações</h3>
@@ -524,7 +524,7 @@ export default function Home() {
         <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
         <button onClick={() => location.reload()} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
       </header>
-      <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03); box-shadow:0 18px 36px rgba(0,0,0,.18)}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
+      <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03)}img.carta-hover:hover{box-shadow:none}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
         {!state && (
           <section style={card}>
             <h2>Montar seu time</h2>
