@@ -134,7 +134,7 @@ export default function Home() {
     const { default: Peer } = await import("peerjs");
     const code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("");
     isHostRef.current = true; myIdRef.current = "host";
-    const peer = new Peer("cem-pra-cada-" + code);
+    const peer = new Peer("cem-pra-cada-" + code, { config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
     peerRef.current = peer;
     peer.on("open", () => setState({ phase: "lobby", code, players: [{ id: "host", ...setup(), money: 100, squad: [] }], queue: [], auction: null, log: "" }));
     peer.on("connection", (c) => {
@@ -148,7 +148,7 @@ export default function Home() {
         update(s);
       });
     });
-    peer.on("error", (e) => setMsg("Erro de conexão: " + e.type + ". Tenta criar de novo."));
+    peer.on("error", (e) => setMsg(e.type === "unavailable-id" ? "Esse código já está em uso, toca em Criar sala de novo para gerar outro." : "Deu erro de conexão. Tenta criar a sala de novo."));
   }
   async function joinRoom() {
     const code = joinCode.trim().toUpperCase();
@@ -156,16 +156,23 @@ export default function Home() {
     const { default: Peer } = await import("peerjs");
     isHostRef.current = false;
     myIdRef.current = "guest-" + Math.random().toString(36).slice(2, 7);
-    const peer = new Peer();
+    const peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
     peerRef.current = peer;
-    peer.on("open", () => {
+    let tries = 0;
+    const tryConnect = () => {
+      tries++;
+      setMsg(tries > 1 ? "Tentando de novo… (" + tries + "/4)" : "Conectando na sala…");
       const c = peer.connect("cem-pra-cada-" + code, { reliable: true });
       connRef.current = c;
-      c.on("open", () => c.send({ t: "join", id: myIdRef.current, ...setup() }));
+      c.on("open", () => { setMsg(""); c.send({ t: "join", id: myIdRef.current, ...setup() }); });
       c.on("data", (d) => setState(d));
-      c.on("error", () => setMsg("Não consegui entrar. Confira o código."));
+      c.on("error", () => { if (tries < 4) setTimeout(tryConnect, 1500); });
+    };
+    peer.on("open", tryConnect);
+    peer.on("error", (e) => {
+      if (e.type === "peer-unavailable" && tries < 4) { setTimeout(tryConnect, 1500); return; }
+      setMsg("Não achei essa sala. Confira o código e peça para quem criou a sala deixar a tela da sala aberta, sem atualizar a página. Depois toque em Entrar de novo.");
     });
-    peer.on("error", (e) => setMsg("Erro de conexão: " + e.type));
   }
   function solo() {
     isHostRef.current = true; myIdRef.current = "host";
