@@ -2145,15 +2145,6 @@
   "pool": "europa"
  },
  {
-  "name": "Son Heung-min",
-  "pos": "ATA",
-  "ovr": 86,
-  "club": "LAFC",
-  "img": "https://r2.thesportsdb.com/images/media/player/cutout/a5cqf81766425262.png",
-  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/r5abfl1778974278.jpg",
-  "pool": "europa"
- },
- {
   "name": "Bruno Fernandes",
   "pos": "MEI",
   "ovr": 86,
@@ -2304,15 +2295,6 @@
   "club": "Liverpool",
   "img": "https://r2.thesportsdb.com/images/media/player/cutout/x5czue1788551058.png",
   "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/c4aa3849ea54bfd9ef2cd50455ac9dff.jpg",
-  "pool": "inglaterra"
- },
- {
-  "name": "Trent Alexander-Arnold",
-  "pos": "DEF",
-  "ovr": 86,
-  "club": "Real Madrid",
-  "img": "https://r2.thesportsdb.com/images/media/player/cutout/n056fr1788112698.png",
-  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/e35duu1771262822.jpg",
   "pool": "inglaterra"
  },
  {
@@ -2766,15 +2748,6 @@
   "pool": "europa"
  },
  {
-  "name": "Theo Hernández",
-  "pos": "DEF",
-  "ovr": 85,
-  "club": "Al-Hilal",
-  "img": "https://r2.thesportsdb.com/images/media/player/cutout/4d3g7j1675234242.png",
-  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/n0yoi71778804799.jpg",
-  "pool": "europa"
- },
- {
   "name": "Trent Alexander-Arnold",
   "pos": "DEF",
   "ovr": 86,
@@ -2865,12 +2838,93 @@
   "pool": "inglaterra"
  },
  {
-  "name": "Ederson",
+  "name": "Estêvão",
+  "pos": "ATA",
+  "ovr": 80,
+  "club": "Chelsea",
+  "img": "https://r2.thesportsdb.com/images/media/player/cutout/gfgv301787727867.png",
+  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/0wmmen1771427233.jpg",
+  "pool": "inglaterra"
+ },
+ {
+  "name": "Bryan Mbeumo",
+  "pos": "ATA",
+  "ovr": 84,
+  "club": "Manchester United",
+  "img": "https://media.worldsoccertalk.com/wp-content/uploads/sites/6/2025/11/29134507/Bryan-Mbeumo-2-1200x740.jpg",
+  "thumb": "https://media.worldsoccertalk.com/wp-content/uploads/sites/6/2025/11/29134507/Bryan-Mbeumo-2-1200x740.jpg",
+  "pool": "inglaterra"
+ },
+ {
+  "name": "João Pedro",
+  "pos": "ATA",
+  "ovr": 83,
+  "club": "Chelsea",
+  "img": "https://img.ligaolahraga.com/images/news/2025/09/03/rio-ferdinand-nilai-joao-pedro-jadi-transfer-paling-bernilai-chelsea.jpg",
+  "thumb": "https://img.ligaolahraga.com/images/news/2025/09/03/rio-ferdinand-nilai-joao-pedro-jadi-transfer-paling-bernilai-chelsea.jpg",
+  "pool": "inglaterra"
+ },
+ {
+  "name": "Enzo Fernández",
+  "pos": "MEI",
+  "ovr": 85,
+  "club": "Chelsea",
+  "img": "https://r2.thesportsdb.com/images/media/player/cutout/d49y2d1789054180.png",
+  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/59cm7k1771427301.jpg",
+  "pool": "inglaterra"
+ },
+ {
+  "name": "Alexis Mac Allister",
+  "pos": "MEI",
+  "ovr": 86,
+  "club": "Liverpool",
+  "img": "https://r2.thesportsdb.com/images/media/player/cutout/t0d3bt1788551187.png",
+  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/9n5dnd1751999911.jpg",
+  "pool": "inglaterra"
+ },
+ {
+  "name": "Vitinha",
+  "pos": "MEI",
+  "ovr": 88,
+  "club": "PSG",
+  "img": "https://livesport-ott-images.ssl.cdn.cra.cz/r900xfq60/12890a01-4296-487d-86a8-5a798fbc5558.jpeg",
+  "thumb": "https://livesport-ott-images.ssl.cdn.cra.cz/r900xfq60/12890a01-4296-487d-86a8-5a798fbc5558.jpeg",
+  "pool": "europa"
+ },
+ {
+  "name": "Fabián Ruiz",
+  "pos": "MEI",
+  "ovr": 86,
+  "club": "PSG",
+  "img": "https://paris-supporters.fr/wp-content/uploads/2024/06/IMG_7972.jpeg",
+  "thumb": "https://paris-supporters.fr/wp-content/uploads/2024/06/IMG_7972.jpeg",
+  "pool": "europa"
+ },
+ {
+  "name": "Manuel Neuer",
   "pos": "GOL",
   "ovr": 87,
-  "club": "Fenerbahçe",
-  "img": "https://r2.thesportsdb.com/images/media/player/cutout/xhlait1769179027.png",
-  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/lqvotq1741317988.jpg",
-  "pool": "inglaterra"
+  "club": "Bayern de Munique",
+  "img": "https://i.pinimg.com/originals/30/fc/f9/30fcf91a9c0ec2e0204850202e1a2459.jpg",
+  "thumb": "https://i.pinimg.com/originals/30/fc/f9/30fcf91a9c0ec2e0204850202e1a2459.jpg",
+  "pool": "europa"
+ },
+ {
+  "name": "Alisson Becker",
+  "pos": "GOL",
+  "ovr": 89,
+  "club": "Liverpool",
+  "img": "https://r2.thesportsdb.com/images/media/player/cutout/xj6j4o1788592263.png",
+  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/yi6dt21746034945.jpg",
+  "pool": "america"
+ },
+ {
+  "name": "Agustín Rossi",
+  "pos": "GOL",
+  "ovr": 77,
+  "club": "Flamengo",
+  "img": "https://r2.thesportsdb.com/images/media/player/cutout/um7xb01750919100.png",
+  "thumb": "https://r2.thesportsdb.com/images/media/player/thumb/41l5c81525512862.jpg",
+  "pool": "america"
  }
 ]
