@@ -83,6 +83,7 @@ export default function Home() {
   const [chatText, setChatText] = useState("");
   const [dark, setDark] = useState(false);
   const [catalogQ, setCatalogQ] = useState("");
+  const [teamSizeChoice, setTeamSizeChoice] = useState(11);
   const [penResult, setPenResult] = useState("");
   const [penScore, setPenScore] = useState([0, 0]);
   const [penRound, setPenRound] = useState(0);
@@ -547,9 +548,14 @@ export default function Home() {
             <select style={input} value={estilo} onChange={(e) => setEstilo(e.target.value)}>
               {["Equilibrado","Toque de bola","Contra-ataque","Bola longa","Jogo pelas pontas","Chute de fora"].map((t) => <option key={t}>{t}</option>)}
             </select>
+            <label><b>Tamanho do time (o líder da sala decide para todo mundo)</b></label>
+            <select style={input} value={teamSizeChoice} onChange={(e) => { const v = Number(e.target.value); setTeamSizeChoice(v); setFormation(v === 5 ? "2-1-1 (time de 5)" : "4-3-3"); }}>
+              <option value={11}>Time de 11</option>
+              <option value={5}>Time de 5</option>
+            </select>
             <label><b>Formação</b></label>
             <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
-              {Object.keys(FORM).map((f) => <option key={f}>{f}</option>)}
+              {Object.keys(FORM).filter((f) => teamSizeChoice === 5 ? f.includes("time de 5") : !f.includes("time de 5")).map((f) => <option key={f}>{f}</option>)}
             </select>
             <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
               {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
@@ -591,7 +597,7 @@ export default function Home() {
               <p>Tempo de cada leilão: <b>{auctionSecs} segundos</b></p>
               <p>Overall: <b>{overallHidden ? "escondido até o fim" : "visível"}</b></p>
               <p>Postura: <b>{postura}</b> · Estilo: <b>{estilo}</b></p>
-              <p>Formação: <b>{formation}</b> · Time representado: <b>{timeFavorito}</b></p>
+              <p>Tamanho do time: <b>{teamSizeChoice} jogadores</b> · Formação: <b>{formation}</b> · Time representado: <b>{timeFavorito}</b></p>
             </div>
             <p>Categoria da sala: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
             {state.players.map((p) => <p key={p.id}>⚽ <b>{p.team}</b> — técnico {p.coach} · {p.formation}</p>)}
