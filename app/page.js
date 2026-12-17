@@ -293,7 +293,7 @@ export default function Home() {
       { id: "host", ...setup(), money: 100, squad: [] },
       { id: "bot", coach: "Computador", team: "Robô FC", formation: "4-3-3", money: 100, squad: [], bot: true },
     ], queue: [], auction: null, log: "", categoria };
-    setState(s); hostStart(s);
+    setState(s);
   }
   function bid(add) {
     const s = stateRef.current, a = s.auction;
@@ -538,8 +538,44 @@ export default function Home() {
             <input style={input} value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Ex.: Lorenzo" />
             <label><b>Nome do time</b></label>
             <input style={input} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Elizabeth FC" />
+            <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
+              {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
+                       : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
+              <label><b>WhatsApp (opcional)</b></label>
+              <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 51 99999-9999" inputMode="tel" autoComplete="tel" />
+              <label style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "8px 0", fontSize: 14 }}>
+                <input type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} style={{ marginTop: 3 }} />
+                <span>Autorizo o Leilão dos 100 a me chamar neste WhatsApp sobre novidades do jogo. Posso pedir para parar quando quiser.</span>
+              </label>
+              <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
+              {account && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={logoutAccount}>Sair da conta</button>}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
+              <div>
+                <h3>Criar sala</h3>
+                <p>Você cria, manda o código para seu primo e ele entra da casa dele.</p>
+                <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={createRoom}>Criar sala</button>
+                <button style={btn} onClick={solo}>Jogar contra o computador</button>
+              </div>
+              <div>
+                <h3>Entrar numa sala</h3>
+                <input style={{ ...input, textTransform: "uppercase" }} maxLength={5} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="ABCDE" />
+                <button style={{ ...btn, background: "#14231a", color: "#fff" }} onClick={joinRoom}>Entrar</button>
+              </div>
+            </div>
+            <p><b>{msg}</b></p>
+            <p><b>Como joga:</b> cada técnico começa com <b>100 pila</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
+          </section>
+        )}
+
+        {state?.phase === "starting" && (<section style={{ ...card, textAlign: "center", padding: 40 }}><h2>O leilão já vai começar...</h2><p>Todo mundo carregando. Prepare os 100 pila.</p><div style={{ fontSize: 64, fontWeight: 900 }}>{Math.max(0, Math.ceil(((state.startsAt || Date.now()) - Date.now()) / 1000))}</div></section>)}
+        {state?.phase === "lobby" && (
+          <section style={card}>
+            <h2>Sala</h2>
+            <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
+            <p>Manda esse código para quem vai jogar com você.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b>
             <label><b>Categoria do leilão</b></label>
-            <select style={input} value={categoria} onChange={(e) => { setCategoria(e.target.value); setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
+            <select style={input} value={categoria} onChange={(e) => { setCategoria(e.target.value); if (stateRef.current) { stateRef.current.categoria = e.target.value; update(stateRef.current); } setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
               <option value="brasileirao">Brasileirão (jogadores que atuam no Brasil)</option>
               <option value="america">América (craques das Américas)</option>
               <option value="europa">Europa (craques europeus)</option>
@@ -584,48 +620,6 @@ export default function Home() {
             <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
               {Object.keys(FORM).filter((f) => teamSizeChoice === 5 ? f.includes("time de 5") : !f.includes("time de 5")).map((f) => <option key={f}>{f}</option>)}
             </select>
-            <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
-              {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
-                       : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
-              <label><b>WhatsApp (opcional)</b></label>
-              <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 51 99999-9999" inputMode="tel" autoComplete="tel" />
-              <label style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "8px 0", fontSize: 14 }}>
-                <input type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} style={{ marginTop: 3 }} />
-                <span>Autorizo o Leilão dos 100 a me chamar neste WhatsApp sobre novidades do jogo. Posso pedir para parar quando quiser.</span>
-              </label>
-              <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
-              {account && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={logoutAccount}>Sair da conta</button>}
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
-              <div>
-                <h3>Criar sala</h3>
-                <p>Você cria, manda o código para seu primo e ele entra da casa dele.</p>
-                <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={createRoom}>Criar sala</button>
-                <button style={btn} onClick={solo}>Jogar contra o computador</button>
-              </div>
-              <div>
-                <h3>Entrar numa sala</h3>
-                <input style={{ ...input, textTransform: "uppercase" }} maxLength={5} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="ABCDE" />
-                <button style={{ ...btn, background: "#14231a", color: "#fff" }} onClick={joinRoom}>Entrar</button>
-              </div>
-            </div>
-            <p><b>{msg}</b></p>
-            <p><b>Como joga:</b> cada técnico começa com <b>100 pila</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
-          </section>
-        )}
-
-        {state?.phase === "starting" && (<section style={{ ...card, textAlign: "center", padding: 40 }}><h2>O leilão já vai começar...</h2><p>Todo mundo carregando. Prepare os 100 pila.</p><div style={{ fontSize: 64, fontWeight: 900 }}>{Math.max(0, Math.ceil(((state.startsAt || Date.now()) - Date.now()) / 1000))}</div></section>)}
-        {state?.phase === "lobby" && (
-          <section style={card}>
-            <h2>Sala</h2>
-            <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
-            <p>Manda esse código para quem vai jogar com você.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}>
-              <b>Configurações da sala</b>
-              <p>Categoria: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b></p>
-              <p>Tempo de cada leilão: <b>{auctionSecs} segundos</b></p>
-              <p>Overall: <b>{overallHidden ? "escondido até o fim" : "visível"}</b></p>
-              <p>Postura: <b>{postura}</b> · Estilo: <b>{estilo}</b></p>
-              <p>Tamanho do time: <b>{teamSizeChoice} jogadores</b> · Formação: <b>{formation}</b> · Time representado: <b>{timeFavorito}</b></p>
             </div>
             <p>Categoria da sala: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
             {state.players.map((p) => <p key={p.id}>⚽ <b>{p.team}</b> — técnico {p.coach} · {p.formation}</p>)}
