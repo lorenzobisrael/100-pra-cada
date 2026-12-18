@@ -142,17 +142,6 @@ export default function Home() {
   const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
     if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
-  const pendingOfferRef = useRef(false);
-  useEffect(() => {
-    const mine = (state?.offers || []).some((o) => o.fromId === myIdRef.current);
-    if (mine) { pendingOfferRef.current = true; return; }
-    const log = state?.log || "";
-    const resolvedLog = log.startsWith("Mercado:") && !log.includes("fez uma proposta");
-    if ((pendingOfferRef.current || resolvedLog) && msg.startsWith("Proposta enviada")) {
-      pendingOfferRef.current = false; setMsg("");
-    }
-    if (state && state.phase !== "market") pendingOfferRef.current = false;
-  }, [state, msg]);
   async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
     if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
     if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
@@ -200,6 +189,17 @@ export default function Home() {
   const myIdRef = useRef(null);
   const stateRef = useRef(null);
   stateRef.current = state;
+  const pendingOfferRef = useRef(false);
+  useEffect(() => {
+    const mine = (state?.offers || []).some((o) => o.fromId === myIdRef.current);
+    if (mine) { pendingOfferRef.current = true; return; }
+    const log = state?.log || "";
+    const resolvedLog = log.startsWith("Mercado:") && !log.includes("fez uma proposta");
+    if ((pendingOfferRef.current || resolvedLog) && msg.startsWith("Proposta enviada")) {
+      pendingOfferRef.current = false; setMsg("");
+    }
+    if (state && state.phase !== "market") pendingOfferRef.current = false;
+  }, [state, msg]);
 
   const setup = () => ({ coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation });
   const broadcast = (s) => { if (channelRef.current) channelRef.current.send({ t: "state", state: s }); };
