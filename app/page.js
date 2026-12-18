@@ -808,7 +808,7 @@ export default function Home() {
             <p>Leilão dos 100 · versão Beta β 3.2 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
-              <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilao-dos-100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
+              <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilaodos100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
             </p>
           </footer>
         </main></>
@@ -1074,7 +1074,7 @@ export default function Home() {
                     const list = Object.entries(counts).sort((a, b) => b[1] - a[1]);
                     return list.length ? list.map(([n, c]) => <p key={n}>⚽ {n} — {c} gol{c > 1 ? "s" : ""}</p>) : <p>Ninguém fez gol no tempo normal.</p>; })()}
                   <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => location.reload()}>Jogar de novo</button>
-                  <button style={btn} onClick={() => { const sim = simulate(state.players); const text = sim ? `Leilão dos 100: ${sim.a.team} ${sim.ga} x ${sim.gb} ${sim.b.team}. Campeão: ${sim.champion.team}! Jogue em leilao-dos-100.vercel.app` : "Leilão dos 100";
+                  <button style={btn} onClick={() => { const sim = simulate(state.players); const text = sim ? `Leilão dos 100: ${sim.a.team} ${sim.ga} x ${sim.gb} ${sim.b.team}. Campeão: ${sim.champion.team}! Jogue em leilaodos100.vercel.app` : "Leilão dos 100";
                     if (navigator.share) navigator.share({ text }); else { navigator.clipboard?.writeText(text); setMsg("Resultado copiado para compartilhar."); } }}>Compartilhar resultado</button>
                 </>
               ) : pl ? (

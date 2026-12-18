@@ -1,6 +1,6 @@
 import Script from "next/script";
 
-const SITE = "https://leilao-dos-100.vercel.app";
+const SITE = "https://leilaodos100.vercel.app";
 const clarityId = process.env.NEXT_PUBLIC_CLARITY_ID;
 const gaId = process.env.NEXT_PUBLIC_GA_ID;
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
