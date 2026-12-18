@@ -273,6 +273,8 @@ export default function Home() {
           gone.forEach((x) => { delete lastSeenRef.current[x.id];
             if (st.auction && st.auction.leader === x.id) { st.auction.leader = null; st.auction.bid = 0; }
             if (st.choice && st.choice.playerId === x.id) { st.choice = null; if (st.phase === "choose") { st.phase = "auction"; nextPlayer(st); } } });
+          st.notice = gone.map((x) => x.coach + " (" + x.team + ")").join(", ") + " saiu da sala.";
+          st.chat = [...(st.chat || []), { from: "Sala", text: st.notice }].slice(-30);
           st.players = st.players.filter((x) => !gone.includes(x));
           publishRoom(st.code, st.players.length);
           update(st);
@@ -391,6 +393,9 @@ export default function Home() {
       }
       if (d.t === "ping") { lastSeenRef.current[d.id] = Date.now(); return; }
       if (d.t === "leave") {
+        const left = st.players.find((x) => x.id === d.id);
+        if (left) { st.notice = left.coach + " (" + left.team + ") saiu da sala.";
+          st.chat = [...(st.chat || []), { from: "Sala", text: st.notice }].slice(-30); }
         st.players = st.players.filter((x) => x.id !== d.id);
         delete lastSeenRef.current[d.id];
         if (st.auction && st.auction.leader === d.id) { st.auction.leader = null; st.auction.bid = 0; }
@@ -816,6 +821,7 @@ export default function Home() {
             </select>
             </div>
             <p>Categoria da sala: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
+            {state.notice && <p style={{ background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: 10, padding: "8px 12px" }}><b>{state.notice}</b></p>}
             {state.players.map((p) => <p key={p.id}>⚽ <b>{p.team}</b> — técnico {p.coach} · {p.formation}</p>)}
             {isHostRef.current && state.code !== "SOLO" && (
               <button style={{ ...btn, background: "#d93636", color: "#fff" }}
