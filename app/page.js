@@ -182,6 +182,7 @@ export default function Home() {
   const connRef = useRef(null);
   const connsRef = useRef([]);
   const roomPasswordRef = useRef("");
+  const lastSeenRef = useRef({});
   const isHostRef = useRef(false);
   const myIdRef = useRef(null);
   const stateRef = useRef(null);
@@ -262,6 +263,29 @@ export default function Home() {
       if (isHostRef.current && s && s.phase === "lobby" && s.code && s.code !== "SOLO") publishRoom(s.code, s.players.length); }, 30000);
     return () => clearInterval(t);
   }, [roomName, roomVisibility, maxPlayers, categoria, coach]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const st = stateRef.current; if (!st || st.code === "SOLO") return;
+      if (isHostRef.current) {
+        const now = Date.now();
+        const gone = st.players.filter((x) => x.id !== "host" && !x.bot && lastSeenRef.current[x.id] && now - lastSeenRef.current[x.id] > 20000);
+        if (gone.length) {
+          gone.forEach((x) => { delete lastSeenRef.current[x.id];
+            if (st.auction && st.auction.leader === x.id) { st.auction.leader = null; st.auction.bid = 0; }
+            if (st.choice && st.choice.playerId === x.id) { st.choice = null; if (st.phase === "choose") { st.phase = "auction"; nextPlayer(st); } } });
+          st.players = st.players.filter((x) => !gone.includes(x));
+          publishRoom(st.code, st.players.length);
+          update(st);
+        }
+      } else if (connRef.current) connRef.current.send({ t: "ping", id: myIdRef.current });
+    }, 5000);
+    const bye = () => { const st = stateRef.current; if (!st || st.code === "SOLO") return;
+      if (isHostRef.current) { channelRef.current?.send({ t: "host-leave" }); removeRoom(st.code); }
+      else connRef.current?.send({ t: "leave", id: myIdRef.current }); };
+    window.addEventListener("pagehide", bye);
+    window.addEventListener("beforeunload", bye);
+    return () => { clearInterval(t); window.removeEventListener("pagehide", bye); window.removeEventListener("beforeunload", bye); };
+  }, []);
   const update = (s) => { setState({ ...s }); if (isHostRef.current) broadcast(s); };
 
   function nextPlayer(s) {
@@ -361,6 +385,16 @@ export default function Home() {
           ch.send({ t: "reject", to: d.id, reason: "Essa sala já está cheia (" + (st.maxPlayers || 8) + " técnicos)." }); return; }
         if (!st.players.find((x) => x.id === d.id))
           st.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
+        lastSeenRef.current[d.id] = Date.now();
+        publishRoom(st.code, st.players.length);
+        update(st); return;
+      }
+      if (d.t === "ping") { lastSeenRef.current[d.id] = Date.now(); return; }
+      if (d.t === "leave") {
+        st.players = st.players.filter((x) => x.id !== d.id);
+        delete lastSeenRef.current[d.id];
+        if (st.auction && st.auction.leader === d.id) { st.auction.leader = null; st.auction.bid = 0; }
+        if (st.choice && st.choice.playerId === d.id) { st.choice = null; if (st.phase === "choose") { st.phase = "auction"; nextPlayer(st); } }
         publishRoom(st.code, st.players.length);
         update(st); return;
       }
@@ -395,6 +429,7 @@ export default function Home() {
         settled = true; if (joinTimer) clearInterval(joinTimer);
         setMsg(d.reason || "Não consegui entrar nessa sala."); return;
       }
+      if (d.t === "host-leave") { setState(null); setMsg("Quem criou a sala saiu, então a sala acabou. Crie outra sala ou entre em outra pelo hub."); return; }
       if (d.t === "state" && d.state) {
         if (!settled) { settled = true; if (joinTimer) clearInterval(joinTimer); setMsg(""); }
         setState(d.state);
@@ -653,7 +688,10 @@ export default function Home() {
       <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb" }}>
         <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
         <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
-        <button onClick={() => location.reload()} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
+        <button onClick={() => { const st = stateRef.current;
+          if (st && st.code !== "SOLO") { if (isHostRef.current) { channelRef.current?.send({ t: "host-leave" }); removeRoom(st.code); }
+            else connRef.current?.send({ t: "leave", id: myIdRef.current }); }
+          setTimeout(() => location.reload(), 250); }} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
       </header>
       <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03)}img.carta-hover:hover{box-shadow:none}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
         {!state && (
