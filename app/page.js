@@ -445,6 +445,8 @@ export default function Home() {
         st.log = `${PLAYERS[st.choice.idx].name} vai jogar de ${d.label} no ${gp.team}.`; st.choice = null; st.phase = "auction";
         if (st.players.every((x) => x.squad.length >= teamSize(x))) st.phase = "market"; else nextPlayer(st);
       }
+      if (d.t === "market-offer") marketOffer(st, d.fromId, d.toId, d.targetIdx, d.swapIdx, d.money);
+      if (d.t === "market-answer") marketAnswer(st, d.offerId, d.accept);
       if (d.t === "final") st.phase = "end";
       update(st);
     });
@@ -496,23 +498,57 @@ export default function Home() {
     if (isHostRef.current) { applyBid(s, myIdRef.current, amount); update(s); }
     else connRef.current?.send({ t: "bid", id: myIdRef.current, amount });
   }
+  function doSwap(s, fromId, toId, targetIdx, swapIdx, money) {
+    const from = s.players.find((x) => x.id === fromId), to = s.players.find((x) => x.id === toId);
+    if (!from || !to || !to.squad.includes(targetIdx) || !from.squad.includes(swapIdx)) return false;
+    if (PLAYERS[targetIdx].pos !== PLAYERS[swapIdx].pos) return false;
+    money = Math.max(0, Math.min(from.money, Number(money) || 0));
+    const slotTo = (to.slots || {})[targetIdx], slotFrom = (from.slots || {})[swapIdx];
+    to.squad = to.squad.filter((i) => i !== targetIdx); to.squad.push(swapIdx);
+    from.squad = from.squad.filter((i) => i !== swapIdx); from.squad.push(targetIdx);
+    to.slots = { ...(to.slots || {}) }; from.slots = { ...(from.slots || {}) };
+    delete to.slots[targetIdx]; delete from.slots[swapIdx];
+    if (slotTo) to.slots[swapIdx] = slotTo;
+    if (slotFrom) from.slots[targetIdx] = slotFrom;
+    from.money -= money; to.money += money;
+    s.log = `Mercado: ${PLAYERS[targetIdx].name} veio para o ${from.team}, ${PLAYERS[swapIdx].name} foi para o ${to.team}` + (money ? ` + ${money} pila.` : ".");
+    return true;
+  }
+  function marketOffer(s, fromId, toId, targetIdx, swapIdx, money) {
+    const from = s.players.find((x) => x.id === fromId), to = s.players.find((x) => x.id === toId);
+    if (!from || !to || s.phase !== "market") return;
+    money = Math.max(0, Math.min(from.money, Number(money) || 0));
+    if (to.bot) {
+      const fair = Math.max(0, Math.round((PLAYERS[targetIdx].ovr - PLAYERS[swapIdx].ovr) * 1.2));
+      if (money >= fair) doSwap(s, fromId, toId, targetIdx, swapIdx, money);
+      else s.log = `Mercado: o ${to.team} recusou. Ele quer pelo menos ${fair} pila nessa troca.`;
+      return;
+    }
+    s.offers = [...(s.offers || []).filter((o) => !(o.fromId === fromId && o.toId === toId)),
+      { id: Date.now() + "-" + fromId, fromId, toId, targetIdx, swapIdx, money }];
+    s.log = `Mercado: ${from.team} fez uma proposta para o ${to.team}: ${PLAYERS[swapIdx].name}` + (money ? ` + ${money} pila` : "") + ` por ${PLAYERS[targetIdx].name}.`;
+  }
+  function marketAnswer(s, offerId, accept) {
+    const o = (s.offers || []).find((x) => x.id === offerId); if (!o) return;
+    s.offers = s.offers.filter((x) => x.id !== offerId);
+    const from = s.players.find((x) => x.id === o.fromId), to = s.players.find((x) => x.id === o.toId);
+    if (accept) { if (!doSwap(s, o.fromId, o.toId, o.targetIdx, o.swapIdx, o.money))
+      s.log = "Mercado: a troca não vale mais, algum jogador já mudou de time."; }
+    else s.log = `Mercado: o ${to ? to.team : "time"} recusou a proposta do ${from ? from.team : "outro time"}.`;
+  }
   function proposeMarket() {
     const s = stateRef.current; if (!s || marketTarget === null || marketSwap === null) return;
-    const meP = s.players.find((p) => p.id === myIdRef.current);
     const opp = s.players.find((p) => p.id === marketOppId) || s.players.find((p) => p.id !== myIdRef.current);
-    if (!meP || !opp) return;
-    const target = PLAYERS[marketTarget], swap = PLAYERS[marketSwap];
-    const money = Math.max(0, Math.min(meP.money, Number(marketMoney) || 0));
-    const fair = Math.max(0, Math.round((target.ovr - swap.ovr) * 1.2));
-    if (opp.bot) {
-      if (money >= fair) {
-        opp.squad = opp.squad.filter((i) => i !== marketTarget); opp.squad.push(marketSwap);
-        meP.squad = meP.squad.filter((i) => i !== marketSwap); meP.squad.push(marketTarget);
-        meP.money -= money; opp.money += money;
-        s.log = `Mercado: ${target.name} veio para o ${meP.team}, ${swap.name} foi para o ${opp.team} + ${money} pila.`;
-      } else s.log = `Mercado: o ${opp.team} recusou. Ele quer pelo menos ${fair} pila nessa troca.`;
-      update(s);
-    } else setMsg("Proposta de mercado entre amigos chega na próxima versão. Por enquanto, combinem e usem o botão de ir para a final.");
+    if (!opp) return;
+    const money = Math.max(0, Number(marketMoney) || 0);
+    if (isHostRef.current) { marketOffer(s, myIdRef.current, opp.id, marketTarget, marketSwap, money); update(s); }
+    else connRef.current?.send({ t: "market-offer", fromId: myIdRef.current, toId: opp.id, targetIdx: marketTarget, swapIdx: marketSwap, money });
+    setMsg(opp.bot ? "" : "Proposta enviada. Esperando o outro técnico aceitar ou recusar.");
+  }
+  function answerOffer(offerId, accept) {
+    const s = stateRef.current; if (!s) return;
+    if (isHostRef.current) { marketAnswer(s, offerId, accept); update(s); }
+    else connRef.current?.send({ t: "market-answer", offerId, accept });
   }
   function sendChat() {
     const text = chatText.trim().slice(0, 120); if (!text) return;
@@ -669,7 +705,7 @@ export default function Home() {
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
-            <p><b>Versão atual: 3.1 “Lítio”</b></p>
+            <p><b>Versão atual: 3.2 “Lítio”</b></p>
             <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 foi <b>Hélio</b>, 3.0 é <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
               {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
@@ -677,11 +713,12 @@ export default function Home() {
                   <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
                   <div style={{ fontSize: 11, fontWeight: n === 3 ? 800 : 500 }}>{nome}</div>
-                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "3.1 atual" : `${n}.0`}</div>
+                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "3.2 atual" : `${n}.0`}</div>
                 </div>
               ))}
             </div>
             <ul style={{ lineHeight: 1.8 }}>
+              <li><b>3.2 “Lítio” — Mercado de verdade:</b> só 40 jogadores por rodada e, se o time não fechar, completa com aleatórios da categoria; no mercado, propostas entre técnicos de verdade, com aceitar e recusar, troca de jogadores da mesma posição e pila na troca.</li>
               <li><b>3.1 “Lítio” — Salas de verdade:</b> até 8 técnicos na mesma sala, hub de salas públicas e privadas com nome e senha, erro claro quando não consegue entrar, e posição escolhida clicando no campinho (LE, ZAG, LD e o resto), salva exatamente onde você clicou.</li>
               <li><b>3.0 “Lítio” — Mascote e logo oficial:</b> cabra GOAT camisa 100 como logo, nota de 100 pila no hero, cards de categoria coloridos e contagem antes do leilão.</li>
               <li><b>2.1 “Hélio” — Correções:</b> pesquisa do catálogo e contagem de 5 segundos antes do leilão começar.</li>
@@ -692,7 +729,7 @@ export default function Home() {
             </ul>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 · versão 3.1 “Lítio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão 3.2 “Lítio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilao-dos-100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
@@ -909,6 +946,14 @@ export default function Home() {
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{meP?.squad.filter((i) => marketTarget === null || PLAYERS[i].pos === PLAYERS[marketTarget].pos).map((i) => (
                         <button key={i} onClick={() => setMarketSwap(i)} style={{ ...btn, background: marketSwap === i ? "#159947" : "#e5e7eb", color: marketSwap === i ? "#fff" : "#111827" }}>{PLAYERS[i].name} {PLAYERS[i].pos} {PLAYERS[i].ovr}</button>))}</div>
                       <p><label><b>Pila na troca</b></label><input style={{ ...input, maxWidth: 160 }} type="number" min="0" value={marketMoney} onChange={(e) => setMarketMoney(e.target.value)} /></p>
+                      {(state.offers || []).filter((o) => o.toId === myIdRef.current).map((o) => { const from = state.players.find((x) => x.id === o.fromId); return (
+                        <div key={o.id} style={{ background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: 12, padding: 12, margin: "10px 0" }}>
+                          <p><b>Proposta do {from?.team}:</b> {PLAYERS[o.swapIdx].name} ({PLAYERS[o.swapIdx].pos} {PLAYERS[o.swapIdx].ovr}){o.money ? ` + ${o.money} pila` : ""} pelo seu {PLAYERS[o.targetIdx].name} ({PLAYERS[o.targetIdx].pos} {PLAYERS[o.targetIdx].ovr}).</p>
+                          <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => answerOffer(o.id, true)}>Aceitar troca</button>
+                          <button style={{ ...btn, background: "#d93636", color: "#fff" }} onClick={() => answerOffer(o.id, false)}>Recusar</button>
+                        </div>); })}
+                      {(state.offers || []).filter((o) => o.fromId === myIdRef.current).map((o) => { const to = state.players.find((x) => x.id === o.toId); return (
+                        <p key={o.id}><b>Proposta enviada para o {to?.team}</b>, esperando resposta…</p>); })}
                       <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={proposeMarket}>Fazer proposta</button>
                       <button style={{ ...btn, background: "#ffd400" }} onClick={goFinal}>Ir para a final</button>
                       <p><b>{msg}</b></p>
