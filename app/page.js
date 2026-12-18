@@ -142,24 +142,41 @@ export default function Home() {
   const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
     if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
-  useEffect(() => { const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const token = hash.get("access_token"); if (!token) return;
+  // Sessão do Supabase/Google: volta do login (hash) ou restaura a sessão salva,
+  // para a conta (com foto) continuar conectada e poder criar sala.
+  useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     if (!url || !key) return;
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    let token = hash.get("access_token");
+    const refresh = hash.get("refresh_token");
+    if (token) {
+      try { localStorage.setItem("leilao100-sessao", JSON.stringify({ access_token: token, refresh_token: refresh || "" })); } catch {}
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } else {
+      try { token = JSON.parse(localStorage.getItem("leilao100-sessao") || "null")?.access_token || null; } catch {}
+    }
+    if (!token) return;
+    const fromHash = !!hash.get("access_token");
     fetch(url + "/auth/v1/user", { headers: { apikey: key, Authorization: "Bearer " + token } })
-      .then((r) => (r.ok ? r.json() : null)).then((u) => { if (!u) return;
+      .then((r) => (r.ok ? r.json() : null)).then((u) => {
+        if (!u) { try { localStorage.removeItem("leilao100-sessao"); } catch {} return; }
         let saved = null; try { saved = JSON.parse(localStorage.getItem("leilao100-conta") || "null"); } catch {}
-        const name = u.user_metadata?.full_name || u.user_metadata?.name || (u.email || "").split("@")[0] || "Técnico";
+        const meta = u.user_metadata || {};
+        const identity = (u.identities || []).find((i) => i.provider === "google")?.identity_data || {};
+        const name = meta.full_name || meta.name || identity.full_name || identity.name || (u.email || "").split("@")[0] || "Técnico";
+        const avatar = meta.avatar_url || meta.picture || identity.avatar_url || identity.picture || saved?.avatar || "";
         const a = { coach: saved?.coach || name, team: saved?.team || "Meu Time", formation: saved?.formation || "4-3-3",
-          whatsapp: saved?.whatsapp || "", whatsappOk: !!saved?.whatsappOk, google: true };
+          whatsapp: saved?.whatsapp || "", whatsappOk: !!saved?.whatsappOk, google: true,
+          googleName: name, email: u.email || saved?.email || "", avatar };
         localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
         setCoach(a.coach); setTeam(a.team); setFormation(a.formation);
-        setMsg("Você entrou com Google, " + a.coach + ". Agora já pode criar sala."); }).catch(() => {}); }, []);
+        if (fromHash) setMsg("Você entrou com Google, " + a.coach + ". Conta conectada: agora já pode criar sala.");
+      }).catch(() => {}); }, []);
   async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
     if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
     if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
-    const a = { coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
+    const a = { ...(account || {}), coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
     localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (url && key) { try {
@@ -172,14 +189,10 @@ export default function Home() {
   function loginGoogle() { const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     if (!url) { setMsg("Login com Google ainda não está ligado."); return; }
     window.location.href = url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(window.location.origin); }
-  function logoutAccount() { localStorage.removeItem("leilao100-conta"); setAccount(null); setCoach(""); setTeam(""); setMsg("Você saiu da conta neste aparelho."); }
+  function logoutAccount() { localStorage.removeItem("leilao100-conta"); localStorage.removeItem("leilao100-sessao"); setAccount(null); setCoach(""); setTeam(""); setMsg("Você saiu da conta neste aparelho."); }
   const [musicOn, setMusicOn] = useState(false);
   const [auctionSecs, setAuctionSecs] = useState(10);
-  const [showSettings, setShowSettings] = useState(false);
   const [scrollY, setScrollY] = useState(0);
-  useEffect(() => { const start = () => { if (!musicRef.current) toggleMusic(); window.removeEventListener("pointerdown", start); };
-    window.addEventListener("pointerdown", start);
-    const f = () => setScrollY(window.scrollY); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   const musicRef = useRef(null);
   function toggleMusic() {
     if (musicRef.current) { musicRef.current.pause(); musicRef.current = null; setMusicOn(false); return; }
@@ -187,11 +200,38 @@ export default function Home() {
     audio.play().catch(() => {});
     musicRef.current = audio; setMusicOn(true);
   }
+  useEffect(() => { const start = () => { if (!musicRef.current) toggleMusic(); window.removeEventListener("pointerdown", start); };
+    window.addEventListener("pointerdown", start);
+    const f = () => setScrollY(window.scrollY); window.addEventListener("scroll", f, { passive: true });
+    return () => { window.removeEventListener("pointerdown", start); window.removeEventListener("scroll", f); }; }, []);
   const Logo = () => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <img src="/cabra-goat.webp" alt="Cabra GOAT, logo do Leilão dos 100" style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 12 }} />
-      <span>Leilão <span style={{ color: "#047857" }}>dos 100</span></span>
+      <span style={{ letterSpacing: -0.5 }}>Leilão <span style={{ color: "#71717a" }}>dos 100</span></span>
     </span>);
+  const ui = {
+    card: { background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 12, boxShadow: "0 1px 2px rgba(0,0,0,.05)" },
+    btnPrimary: { background: "#09090b", color: "#fafafa", border: "1px solid #09090b", borderRadius: 8, padding: "10px 18px", fontWeight: 600, fontSize: 15, cursor: "pointer" },
+    btnSecondary: { background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 8, padding: "9px 16px", fontWeight: 600, fontSize: 14, cursor: "pointer" },
+    muted: { color: "#71717a" },
+  };
+  const AccountBadge = () => account ? (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }} title={account.email || account.coach}>
+      {account.avatar
+        ? <img src={account.avatar} alt={"Foto da conta de " + (account.googleName || account.coach)} referrerPolicy="no-referrer"
+            style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover", border: "1px solid #e4e4e7", background: "#f4f4f5" }} />
+        : <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: "50%", background: "#09090b", color: "#fafafa", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16 }}>{(account.googleName || account.coach || "T").trim().charAt(0).toUpperCase()}</span>}
+      <span style={{ lineHeight: 1.2, textAlign: "left" }}>
+        <span style={{ display: "block", fontWeight: 600, fontSize: 14, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{account.googleName || account.coach}</span>
+        <span style={{ display: "block", fontSize: 12, color: "#71717a" }}>{account.google ? "Conta Google conectada" : "Conta conectada"}</span>
+      </span>
+      <button onClick={logoutAccount} style={{ ...ui.btnSecondary, padding: "7px 12px", fontSize: 13 }}>Sair</button>
+    </div>
+  ) : (
+    <div style={{ marginLeft: "auto" }}>
+      <button onClick={loginGoogle} style={ui.btnSecondary}>Entrar com Google</button>
+    </div>
+  );
   const [state, setState] = useState(null);
   const [, setTick] = useState(0);
   const peerRef = useRef(null);
@@ -659,36 +699,22 @@ export default function Home() {
       <div>
         <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
           <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
-          <nav style={{ display: "flex", gap: 16 }}>
-            <button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}>{musicOn ? "Parar música" : "Música"}</button><a href="#como-joga" style={{ color: "#374151", textDecoration: "none", fontWeight: 600 }}>Como joga</a>
-            <button onClick={() => setShowSettings(!showSettings)} style={{ background: "#f3f4f6", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:"-3px",marginRight:6}}><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>Configurações</button>
-            
-          </nav>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, marginLeft: "auto", flexWrap: "wrap" }}>
+            <button onClick={toggleMusic} style={{ background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 8, padding: "9px 16px", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>{musicOn ? "Parar música" : "Música"}</button>
+            <AccountBadge />
+          </div>
         </header>
         <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03)}img.carta-hover:hover{box-shadow:none}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
-          {showSettings && (
-            <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, boxShadow: "0 1px 3px rgba(16,24,40,.08)", padding: 18, marginBottom: 14 }}>
-              <h3 style={{ marginTop: 0 }}>Configurações</h3>
-              <p>Tempo de cada leilão:
-                {[10, 20, 30].map((s) => (
-                  <button key={s} onClick={() => setAuctionSecs(s)} style={{ marginLeft: 8, background: auctionSecs === s ? "#ffd400" : "rgba(255,255,255,.2)", color: auctionSecs === s ? "#061a33" : "#fff", border: 0, borderRadius: 99, padding: "7px 16px", fontWeight: "bold", cursor: "pointer" }}>{s}s</button>
-                ))}
-              </p>
-              <p>Música de fundo:
-                <button onClick={toggleMusic} style={{ marginLeft: 8, background: "#ffd400", color: "#061a33", border: 0, borderRadius: 99, padding: "7px 16px", fontWeight: "bold", cursor: "pointer" }}>{musicOn ? "Desligar" : "Ligar"}</button>
-              </p>
-            </section>
-          )}
-          <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 20, overflow: "hidden" }}>
+          <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "#fafafa", border: "1px solid #e4e4e7", borderRadius: 12, boxShadow: "0 1px 2px rgba(0,0,0,.05)", overflow: "hidden" }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center", justifyContent: "center", textAlign: "left" }}>
-              <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.05 }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#047857" }}>Quem leva os craques?</span></div>
+              <div style={{ fontSize: 54, fontWeight: 800, letterSpacing: -1.5, lineHeight: 1.05, color: "#09090b" }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#71717a" }}>Quem leva os craques?</span></div>
               <img src="/nota-100-pila.png" alt="Nota de 100 pila" className="carta-hover" style={{ width: "min(420px,100%)", filter: "drop-shadow(0 0 28px rgba(255,212,0,.75))" }} />
             </div>
             <p style={{ fontSize: 19, maxWidth: 680, margin: "18px auto" }}>
               O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
               Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
             </p>
-            <button onClick={() => setScreen("game")} style={{ background: "#ffd400", border: 0, borderRadius: 12, padding: "17px 34px", fontWeight: 900, fontSize: 20, cursor: "pointer" }}>
+            <button onClick={() => setScreen("game")} style={{ background: "#09090b", color: "#fafafa", border: "1px solid #09090b", borderRadius: 8, padding: "14px 30px", fontWeight: 600, fontSize: 18, cursor: "pointer", boxShadow: "0 1px 2px rgba(0,0,0,.08)" }}>
               Jogar agora
             </button>
             <p style={{ opacity: 0.85 }}>Grátis · versão Beta β 3.2 · para criar sala precisa de conta; entrar numa sala e jogar contra o computador é sem cadastro</p>
@@ -696,28 +722,14 @@ export default function Home() {
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, transform: `translateY(${Math.min(scrollY * -0.04, 0)}px)` }}>
             {stars.map((p) => (
-              <div key={p.name} className="carta-hover" style={{ background: "#fff", color: "#14231a", borderRadius: 14, padding: 10, textAlign: "center" }}>
+              <div key={p.name} className="carta-hover" style={{ background: "#fff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 12, boxShadow: "0 1px 2px rgba(0,0,0,.05)", padding: 10, textAlign: "center" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 170, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 10 }} />
+                <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 170, objectFit: "contain", background: "#fafafa", borderRadius: 10 }} />
                 <b>{p.name}</b><div style={{ fontSize: 13 }}>{p.pos} · {p.club} · força {p.ovr}</div>
               </div>
             ))}
           </section>
 
-          <section id="como-joga" style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0", boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
-            <h2>Como joga</h2>
-            <ol style={{ lineHeight: 1.8, fontSize: 17 }}>
-              <li>Escolha o nome do técnico, o nome do time e a formação.</li>
-              <li>Crie uma sala e mande o código de 5 letras para seu amigo, ou jogue contra o computador.</li>
-              <li>Cada técnico começa com <b>100 pila</b>. Os jogadores aparecem em ordem aleatória, um de cada vez, para todos ao mesmo tempo.</li>
-              <li>O leilão de cada jogador começa em <b>1 pila</b>. Quem der o maior lance leva e paga do seu orçamento.</li>
-              <li>Jogador vendido sai do jogo: ninguém repete jogador entre os times.</li>
-              <li>Complete os 11 da sua formação. Depois do leilão, os times se enfrentam no campeonato: partida simulada com gols, narração e pênaltis se empatar. Quem vencer a final é o campeão!</li>
-            </ol>
-            <button onClick={() => setScreen("game")} style={{ background: "#159947", color: "#fff", border: 0, borderRadius: 12, padding: "15px 28px", fontWeight: 900, fontSize: 18, cursor: "pointer" }}>
-              Montar meu time
-            </button>
-          </section>
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 12 }}>
             {[
@@ -726,13 +738,13 @@ export default function Home() {
               ["Estratégia ou farra?", "Gastar tudo num craque ou montar um time equilibrado? Os 100 pila são seus, a escolha também."],
               ["Contra o computador", "Sem amigo por perto? O robô entra no leilão, mas só disputa quem ele realmente quer."],
             ].map(([t, d]) => (
-              <div key={t} style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 14, padding: 18, boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
+              <div key={t} style={{ background: "#ffffff", color: "#111827", border: "1px solid #e4e4e7", borderRadius: 12, padding: 18, boxShadow: "0 1px 2px rgba(0,0,0,.05)" }}>
                 <h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p>
               </div>
             ))}
           </section>
 
-          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0", boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e4e4e7", borderRadius: 12, padding: 22, margin: "18px 0", boxShadow: "0 1px 2px rgba(0,0,0,.05)" }}>
             <h2>Perguntas rápidas</h2>
             <p><b>É de graça?</b> Sim. O dinheiro do jogo é de mentira, não tem aposta nem prêmio.</p>
             <p><b>Precisa criar conta?</b> Para <b>criar uma sala</b>, sim: crie sua conta ou entre com Google. Para entrar numa sala que já existe, assistir a uma sala pública ou jogar contra o computador, não precisa.</p>
@@ -743,18 +755,18 @@ export default function Home() {
           
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 14, margin: "18px 0" }}>
             {[
-              ["brasileirao", "Brasileirão", "Os craques que atuam no Brasil, da Série A e da Série B.", "linear-gradient(135deg,#009739,#ffdf00)", "#062b16"],
-              ["america", "América", "Gigantes de todo o continente, da Argentina aos Estados Unidos.", "linear-gradient(135deg,#75aadb,#f6b40e)", "#10233b"],
-              ["europa", "Futebol Europeu", "Os gigantes da Europa, de Real Madrid a Bayern. Time de 5 ou de 11.", "linear-gradient(135deg,#0b2a8f,#2563eb)", "#ffffff"],
-              ["inglaterra", "Inglaterra", "O clima da Premier League, com os craques ingleses.", "linear-gradient(135deg,#37003c,#00ff85)", "#ffffff"],
+              ["brasileirao", "Brasileirão", "Os craques que atuam no Brasil, da Série A e da Série B.", "#ffffff", "#09090b"],
+              ["america", "América", "Gigantes de todo o continente, da Argentina aos Estados Unidos.", "#ffffff", "#09090b"],
+              ["europa", "Futebol Europeu", "Os gigantes da Europa, de Real Madrid a Bayern. Time de 5 ou de 11.", "#ffffff", "#09090b"],
+              ["inglaterra", "Inglaterra", "O clima da Premier League, com os craques ingleses.", "#ffffff", "#09090b"],
             ].map(([cat, title, desc, bg, fg]) => (
-              <div key={cat} className="carta-hover" style={{ background: bg, color: fg, borderRadius: 20, padding: 22, minHeight: 190 }}>
+              <div key={cat} className="carta-hover" style={{ background: bg, color: fg, border: "1px solid #e4e4e7", borderRadius: 12, boxShadow: "0 1px 2px rgba(0,0,0,.05)", padding: 22, minHeight: 190 }}>
                 <h2 style={{ marginTop: 0 }}>{title}</h2><p>{desc}</p>
                 <button onClick={() => { setCategoria(cat); setTimeFavorito(TEAMS_BY_CATEGORY[cat][0]); setTeam(TEAMS_BY_CATEGORY[cat][0]); setScreen("game"); }}
-                  style={{ background: "#ffffff", color: "#111827", border: 0, borderRadius: 12, padding: "12px 20px", fontWeight: 900, cursor: "pointer" }}>Criar sala</button>
+                  style={{ background: "#09090b", color: "#fafafa", border: "1px solid #09090b", borderRadius: 8, padding: "10px 18px", fontWeight: 600, cursor: "pointer" }}>Criar sala</button>
               </div>))}
           </section>
-<section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+<section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e4e4e7", borderRadius: 12, padding: 22, margin: "18px 0" }}>
             <h2>Catálogo de jogadores</h2><img src="/cabra-goat.webp" alt="Cabra GOAT, mascote das lendas" className="carta-hover" style={{ width: 180, borderRadius: 18, display: "block", margin: "10px auto" }} /><p style={{ textAlign: "center" }}><b>O GOAT das lendas</b></p>
             <input style={{ width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 16, boxSizing: "border-box" }} value={catalogQ} onChange={(e) => setCatalogQ(e.target.value)} placeholder="Buscar jogador ou clube..." />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(130px,1fr))", gap: 10, marginTop: 12 }}>
@@ -766,7 +778,7 @@ export default function Home() {
                 </div>))}
             </div>
           </section>
-          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e4e4e7", borderRadius: 12, padding: 22, margin: "18px 0" }}>
             <h2>Times do jogo</h2>
             <p>Mais completo e mais rápido: jogadores de times do Brasil e lendas do mundo inteiro, com foto e força.</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
@@ -774,41 +786,19 @@ export default function Home() {
                 ["Times da América","Boca Juniors, River Plate, Peñarol, Nacional, Colo-Colo, América do México, Inter Miami e os gigantes do continente."],
                 ["Times da Europa","Real Madrid, Barcelona, Bayern de Munique, Paris Saint-Germain, Inter de Milão, Milan, Juventus e Borussia Dortmund."],
                 ["Times da Inglaterra","Manchester City, Liverpool, Arsenal, Chelsea, Manchester United, Tottenham e Newcastle."]]
-                .map(([t,d]) => (<div key={t} className="carta-hover" style={{ border: "1px solid #e5e7eb", borderRadius: 14, padding: 16 }}><h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p></div>))}
+                .map(([t,d]) => (<div key={t} className="carta-hover" style={{ border: "1px solid #e4e4e7", borderRadius: 12, padding: 16 }}><h3 style={{ marginTop: 0 }}>{t}</h3><p style={{ marginBottom: 0 }}>{d}</p></div>))}
             </div>
           </section>
           
-          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
-            <h2>Versões e changelog</h2>
-            <p><b>Versão atual: Beta β 3.2</b> — o jogo ainda está em beta, o lançamento oficial 1.0 ainda não aconteceu. O β é a letra grega beta.</p>
-            <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 foi <b>Hélio</b>, 3.0 é <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
-              {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
-                <div key={n} title={`Versão ${n}.0 — ${nome}`} style={{ width: 76, border: n === 3 ? "2px solid #047857" : "1px solid #e5e7eb", background: n === 3 ? "#ecfdf5" : "#ffffff", borderRadius: 10, padding: "8px 6px", textAlign: "center" }}>
-                  <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
-                  <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
-                  <div style={{ fontSize: 11, fontWeight: n === 3 ? 800 : 500 }}>{nome}</div>
-                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "β 3.2 atual" : `${n}.0`}</div>
-                </div>
-              ))}
-            </div>
-            <ul style={{ lineHeight: 1.8 }}>
-              <li><b>Beta β 3.2 — Espectador e conta para criar sala:</b> dá para assistir a salas públicas pelo hub, sem ocupar vaga de técnico; criar sala agora exige conta criada ou login com Google (entrar e jogar solo continuam sem conta); e a mensagem “Proposta enviada” do mercado some quando a proposta é aceita ou recusada.</li>
-              <li><b>3.2 “Lítio” — Mercado de verdade:</b> só 40 jogadores por rodada e, se o time não fechar, completa com aleatórios da categoria; no mercado, propostas entre técnicos de verdade, com aceitar e recusar, troca de jogadores da mesma posição e pila na troca.</li>
-              <li><b>3.1 “Lítio” — Salas de verdade:</b> até 8 técnicos na mesma sala, hub de salas públicas e privadas com nome e senha, erro claro quando não consegue entrar, e posição escolhida clicando no campinho (LE, ZAG, LD e o resto), salva exatamente onde você clicou.</li>
-              <li><b>3.0 “Lítio” — Mascote e logo oficial:</b> cabra GOAT camisa 100 como logo, nota de 100 pila no hero, cards de categoria coloridos e contagem antes do leilão.</li>
-              <li><b>2.1 “Hélio” — Correções:</b> pesquisa do catálogo e contagem de 5 segundos antes do leilão começar.</li>
-              <li><b>2.0 “Hélio” — Visual, música e auditoria:</b> site mais bonito, cartas que seguem o mouse, busca que entende sem acento e com erro de digitação, rodapé completo e música oficial Cem Pila no Bolso.</li>
-              <li><b>1.2 “Hidrogênio” — Correção dos jogadores:</b> auditoria completa do elenco, clubes atualizados, aposentados e duplicados fora, fotos corrigidas.</li>
-              <li><b>1.1 “Hidrogênio” — Login e banco de dados:</b> conta salva, login com Google, Supabase, WhatsApp opcional e logo nova.</li>
-              <li><b>1.0 “Hidrogênio” — O começo:</b> leilão multiplayer com código de sala, 100 pila para cada técnico, robô seletivo, música e configurações.</li>
-            </ul>
+          <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e4e4e7", borderRadius: 12, padding: 22, margin: "18px 0" }}>
+            <h2>Versão atual</h2>
+            <p><b>Beta β 3.2</b> — o jogo ainda está em beta, o lançamento oficial 1.0 ainda não aconteceu.</p>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
             <p>Leilão dos 100 · versão Beta β 3.2 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
-              <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
-              <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilaodos100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
+              <a href="/termos" style={{ color: "#09090b", fontWeight: 600 }}>Termos de Uso</a>{" · "}
+              <a href="/privacidade" style={{ color: "#09090b", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilaodos100.vercel.app" style={{ color: "#09090b", fontWeight: 600 }}>Contato</a>
             </p>
           </footer>
         </main></>
@@ -816,16 +806,16 @@ export default function Home() {
         <div style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 50, background: "#111827", color: "#fff", borderRadius: 16, padding: 18 }}>
           <b>Cookies e privacidade</b>
           <p>Usamos cookies para salvar sua conta e configurações. Ao continuar, você aceita os cookies, a <a href="/privacidade" style={{ color: "#86efac" }}>Política de Privacidade</a> e os <a href="/termos" style={{ color: "#86efac" }}>Termos de Uso</a>.</p>
-          <button style={{ background: "#159947", color: "#fff", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", cursor: "pointer", marginRight: 8 }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Aceito os cookies</button>
-          <button style={{ background: "#ffd400", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", cursor: "pointer" }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Só os essenciais</button>
+          <button style={{ background: "#09090b", color: "#fff", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", cursor: "pointer", marginRight: 8 }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Aceito os cookies</button>
+          <button style={{ background: "#27272a", color: "#fafafa", border: "1px solid #3f3f46", borderRadius: 8, padding: "11px 16px", fontWeight: 600, cursor: "pointer" }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Só os essenciais</button>
         </div>)}
       </div>
     );
   }
 
-  const card = { background: "#ffffff", color: "#111827", borderRadius: 16, padding: 20, margin: "14px 0", boxShadow: "0 1px 3px rgba(16,24,40,.08)", border: "1px solid #e5e7eb" };
-  const input = { width: "100%", padding: 12, border: "2px solid #cbd5ce", borderRadius: 10, fontSize: 17, boxSizing: "border-box" };
-  const btn = { background: "#ffd400", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", fontSize: 16, cursor: "pointer", margin: "6px 4px 0 0" };
+  const card = { background: "#ffffff", color: "#09090b", borderRadius: 12, padding: 20, margin: "14px 0", boxShadow: "0 1px 2px rgba(0,0,0,.05)", border: "1px solid #e4e4e7" };
+  const input = { width: "100%", padding: "10px 12px", border: "1px solid #e4e4e7", borderRadius: 8, fontSize: 16, boxSizing: "border-box", background: "#ffffff", color: "#09090b", outlineColor: "#a1a1aa" };
+  const btn = { background: "#09090b", color: "#fafafa", border: "1px solid #09090b", borderRadius: 8, padding: "11px 18px", fontWeight: 600, fontSize: 15, cursor: "pointer", margin: "6px 4px 0 0", boxShadow: "0 1px 2px rgba(0,0,0,.06)" };
   const me = state?.players.find((p) => p.id === myIdRef.current);
   const a = state?.auction;
   const pl = a ? PLAYERS[a.idx] : null;
@@ -835,13 +825,17 @@ export default function Home() {
 
   return (
     <div>
-      <header style={{ background: "#ffffff", color: "#111827", padding: "14px 22px", borderBottom: "1px solid #e5e7eb" }}>
+      <header style={{ background: "#ffffff", color: "#09090b", padding: "14px 22px", borderBottom: "1px solid #e4e4e7", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div>
         <h1 style={{ margin: 0, fontSize: 28 }}><Logo /></h1>
-        <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
+        <div style={{ color: "#71717a", fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div>
         <button onClick={() => { const st = stateRef.current;
           if (st && st.code !== "SOLO") { if (isHostRef.current) { channelRef.current?.send({ t: "host-leave" }); removeRoom(st.code); }
             else if (!spectatingRef.current) connRef.current?.send({ t: "leave", id: myIdRef.current }); }
-          setTimeout(() => location.reload(), 250); }} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
+          setTimeout(() => location.reload(), 250); }} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>Sair</button>
+        <button onClick={toggleMusic} style={{ background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 8, padding: "8px 14px", fontWeight: 600, fontSize: 14, cursor: "pointer", marginTop: 8, marginLeft: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
+        </div>
+        <AccountBadge />
       </header>
       <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03)}img.carta-hover:hover{box-shadow:none}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
         {!state && (
@@ -852,7 +846,7 @@ export default function Home() {
             <label><b>Nome do time</b></label>
             <input style={input} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Elizabeth FC" />
             <div style={{ margin: "14px 0", padding: 14, background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
-              {account ? <p style={{ margin: "0 0 8px" }}>Logado como <b>{account.coach}</b> · {account.team} · {account.formation}</p>
+              {account ? <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 10 }}>{account.avatar ? <img src={account.avatar} alt={"Foto da conta de " + (account.googleName || account.coach)} referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "1px solid #e4e4e7" }} /> : null}<span><b>{account.google ? "Conta Google conectada" : "Conta conectada"}</b><br />Logado como <b>{account.googleName || account.coach}</b> · {account.team} · {account.formation}</span></p>
                        : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
               <label><b>WhatsApp (opcional)</b></label>
               <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 51 99999-9999" inputMode="tel" autoComplete="tel" />
@@ -860,8 +854,8 @@ export default function Home() {
                 <input type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} style={{ marginTop: 3 }} />
                 <span>Autorizo o Leilão dos 100 a me chamar neste WhatsApp sobre novidades do jogo. Posso pedir para parar quando quiser.</span>
               </label>
-              <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...btn, background: "#047857", color: "#fff" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
-              {account && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }} onClick={logoutAccount}>Sair da conta</button>}
+              <button style={{ ...btn, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...btn, background: "#09090b", color: "#fafafa" }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
+              {account && <button style={{ ...btn, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={logoutAccount}>Sair da conta</button>}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
               <div>
@@ -882,7 +876,7 @@ export default function Home() {
                 <select style={input} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
                   {[2,3,4,5,6,7,8].map((n) => <option key={n} value={n}>{n} técnicos</option>)}
                 </select>
-                <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={createRoom}>Criar sala</button>
+                <button style={{ ...btn, background: "#09090b", color: "#fff" }} onClick={createRoom}>Criar sala</button>
                 <button style={btn} onClick={solo}>Jogar contra o computador</button>
               </div>
               <div>
@@ -904,14 +898,13 @@ export default function Home() {
                   <div key={r.codigo} style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #e5e7eb", padding: "10px 0" }}>
                     <div><b>{r.nome}</b><br /><span>{r.publica ? "Pública" : "Privada 🔒"} · {r.jogadores}/{r.max_jogadores} técnicos · {CATEGORY_NAMES[r.categoria] || r.categoria}</span></div>
                     <span>
-                    <button style={{ ...btn, background: "#159947", color: "#fff" }} disabled={r.jogadores >= r.max_jogadores}
+                    <button style={{ ...btn, background: "#09090b", color: "#fff" }} disabled={r.jogadores >= r.max_jogadores}
                       onClick={() => joinRoom(r.codigo, joinPassword.trim())}>{r.jogadores >= r.max_jogadores ? "Sala cheia" : "Entrar"}</button>
-                    {r.publica && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }}
+                    {r.publica && <button style={{ ...btn, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }}
                       onClick={() => watchRoom(r.codigo)}>Assistir</button>}
                     </span>
                   </div>))}
             </div>
-            <p><b>Como joga:</b> cada técnico começa com <b>100 pila</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
           </section>
         )}
 
@@ -934,7 +927,7 @@ export default function Home() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(84px,1fr))", gap: 10, margin: "8px 0 14px" }}>
               {TEAMS_BY_CATEGORY[categoria].map((t) => (
                 <button key={t} type="button" onClick={() => { setTimeFavorito(t); setTeam(t); updateMySetup({ team: t }); }}
-                  style={{ background: timeFavorito === t ? "#dcfce7" : "#ffffff", border: timeFavorito === t ? "3px solid #159947" : "1px solid #e5e7eb", borderRadius: 14, padding: 8, cursor: "pointer", textAlign: "center" }}>
+                  style={{ background: timeFavorito === t ? "#f4f4f5" : "#ffffff", border: timeFavorito === t ? "2px solid #09090b" : "1px solid #e5e7eb", borderRadius: 14, padding: 8, cursor: "pointer", textAlign: "center" }}>
                   {TEAM_LOGOS[categoria]?.[t]
                     ? <img src={TEAM_LOGOS[categoria][t]} alt={t} referrerPolicy="no-referrer" style={{ width: 64, height: 64, objectFit: "contain", background: "#fff", padding: 4, boxSizing: "border-box" }} />
                     : <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#f3f4f6", margin: "auto", lineHeight: "56px", fontWeight: 900 }}>{t.slice(0,2).toUpperCase()}</div>}
@@ -981,7 +974,7 @@ export default function Home() {
               </button>
             )}
             {isHostRef.current && (
-              <button style={{ ...btn, background: "#159947", color: "#fff", opacity: state.players.length < 2 ? 0.4 : 1 }}
+              <button style={{ ...btn, background: "#09090b", color: "#fff", opacity: state.players.length < 2 ? 0.4 : 1 }}
                 disabled={state.players.length < 2} onClick={() => hostStart(stateRef.current)}>
                 Começar o leilão
               </button>
@@ -1033,14 +1026,14 @@ export default function Home() {
                       {(state.offers || []).filter((o) => o.toId === myIdRef.current).map((o) => { const from = state.players.find((x) => x.id === o.fromId); return (
                         <div key={o.id} style={{ background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: 12, padding: 12, margin: "10px 0" }}>
                           <p><b>Proposta do {from?.team}:</b> {PLAYERS[o.swapIdx].name} ({PLAYERS[o.swapIdx].pos} {PLAYERS[o.swapIdx].ovr}){o.money ? ` + ${o.money} pila` : ""} pelo seu {PLAYERS[o.targetIdx].name} ({PLAYERS[o.targetIdx].pos} {PLAYERS[o.targetIdx].ovr}).</p>
-                          <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => answerOffer(o.id, true)}>Aceitar troca</button>
+                          <button style={{ ...btn, background: "#09090b", color: "#fff" }} onClick={() => answerOffer(o.id, true)}>Aceitar troca</button>
                           <button style={{ ...btn, background: "#d93636", color: "#fff" }} onClick={() => answerOffer(o.id, false)}>Recusar</button>
                         </div>); })}
                       {(state.offers || []).filter((o) => o.fromId === myIdRef.current).map((o) => { const to = state.players.find((x) => x.id === o.toId); return (
                         <p key={o.id}><b>Proposta enviada para o {to?.team}</b>, esperando resposta…</p>); })}
                       {!spectating && (<>
-                      <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={proposeMarket}>Fazer proposta</button>
-                      <button style={{ ...btn, background: "#ffd400" }} onClick={goFinal}>Ir para a final</button>
+                      <button style={{ ...btn, background: "#09090b", color: "#fff" }} onClick={proposeMarket}>Fazer proposta</button>
+                      <button style={{ ...btn, background: "#f4f4f5", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={goFinal}>Ir para a final</button>
                       </>)}
                       <p><b>{msg}</b></p>
                     </>); })()}
@@ -1059,7 +1052,7 @@ export default function Home() {
                   <h3>Pênaltis interativos</h3>
                   <p>Treine a decisão: escolha o canto para bater. Você {penScore[0]} × {penScore[1]} goleiro · cobrança {Math.min(penRound + 1, 5)} de 5</p>
                   <div>{["Esquerda", "Meio", "Direita"].map((corner) => (
-                    <button key={corner} style={{ ...btn, background: "#159947", color: "#fff" }} disabled={penRound >= 5} onClick={() => {
+                    <button key={corner} style={{ ...btn, background: "#09090b", color: "#fff" }} disabled={penRound >= 5} onClick={() => {
                       const keeper = ["Esquerda", "Meio", "Direita"][Math.floor(Math.random() * 3)];
                       const goal = keeper !== corner;
                       setPenScore(([a, b]) => [a + (goal ? 1 : 0), b + (goal ? 0 : 1)]);
@@ -1073,7 +1066,7 @@ export default function Home() {
                     (sim?.goals || []).forEach((g) => { counts[g.scorer] = (counts[g.scorer] || 0) + 1; });
                     const list = Object.entries(counts).sort((a, b) => b[1] - a[1]);
                     return list.length ? list.map(([n, c]) => <p key={n}>⚽ {n} — {c} gol{c > 1 ? "s" : ""}</p>) : <p>Ninguém fez gol no tempo normal.</p>; })()}
-                  <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={() => location.reload()}>Jogar de novo</button>
+                  <button style={{ ...btn, background: "#09090b", color: "#fff" }} onClick={() => location.reload()}>Jogar de novo</button>
                   <button style={btn} onClick={() => { const sim = simulate(state.players); const text = sim ? `Leilão dos 100: ${sim.a.team} ${sim.ga} x ${sim.gb} ${sim.b.team}. Campeão: ${sim.champion.team}! Jogue em leilaodos100.vercel.app` : "Leilão dos 100";
                     if (navigator.share) navigator.share({ text }); else { navigator.clipboard?.writeText(text); setMsg("Resultado copiado para compartilhar."); } }}>Compartilhar resultado</button>
                 </>
@@ -1082,7 +1075,7 @@ export default function Home() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="carta-hover" src={pl.img} alt={pl.name} referrerPolicy="no-referrer"
                     onError={(e) => { if (pl.thumb && e.currentTarget.src !== pl.thumb) e.currentTarget.src = pl.thumb; }}
-                    style={{ width: 210, height: 250, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 14 }} />
+                    style={{ width: 210, height: 250, objectFit: "contain", background: "#fafafa", borderRadius: 14 }} />
                   <div>
                     <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{pl.name}</div>
                     <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {(isHostRef.current ? overallHidden : state.overallHidden) ? "?" : pl.ovr}</div>
@@ -1124,7 +1117,7 @@ export default function Home() {
             </div>
           </>
         )}
-      <footer style={{textAlign:"center",padding:"14px 0 26px"}}><a href="/termos" style={{color:"#ffd400"}}>Termos de Uso</a>{" · "}<a href="/privacidade" style={{color:"#ffd400"}}>Política de Privacidade</a></footer>      </main></>
+      <footer style={{textAlign:"center",padding:"14px 0 26px"}}><a href="/termos" style={{color:"#09090b",fontWeight:600}}>Termos de Uso</a>{" · "}<a href="/privacidade" style={{color:"#09090b",fontWeight:600}}>Política de Privacidade</a></footer>      </main></>
     </div>
   );
 }
