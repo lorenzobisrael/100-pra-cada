@@ -332,17 +332,27 @@ export default function Home() {
     const active = s.players.filter((p) => needs(p, PLAYERS[a.idx].pos));
     if (active.every((p) => p.id === a.leader || a.passed.includes(p.id))) closeAuction(s);
   }
+  function queue40(s) {
+    const pool = PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao"));
+    const quotas = { GOL: 4, DEF: 14, MEI: 12, ATA: 10 };
+    let q = [];
+    Object.entries(quotas).forEach(([pos, n]) => {
+      q = q.concat(shuffle(pool.filter((i) => PLAYERS[i].pos === pos)).slice(0, n));
+    });
+    if (q.length < 40) q = q.concat(shuffle(pool.filter((i) => !q.includes(i))).slice(0, 40 - q.length));
+    return shuffle(q).slice(0, 40);
+  }
   function hostStart(s) {
     removeRoom(s.code);
     const leader = s.players.find((x) => x.id === "host") || s.players[0];
     const size = leader ? teamSize(leader) : 11;
     s.players.forEach((x) => { if (teamSize(x) !== size) x.formation = size === 5 ? "2-1-1 (time de 5)" : "4-3-3"; });
-    s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
+    s.queue = queue40(s);
     s.phase = "starting"; s.startsAt = Date.now() + 5000; s.log = "O leilão já vai começar..."; update(s);
     setTimeout(() => { const cur = stateRef.current; if (!cur || cur.phase !== "starting") return; cur.phase = "auction"; cur.log = ""; nextPlayer(cur); update(cur); }, 5000);
     return;
     s.phase = "auction";
-    s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
+    s.queue = queue40(s);
     nextPlayer(s);
     update(s);
   }
