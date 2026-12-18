@@ -729,8 +729,9 @@ export default function Home() {
             <h2>{state.roomName || "Sala"}</h2>
             <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
             <p>{state.code === "SOLO" ? "Partida contra o computador." : (state.publica === false ? "Sala privada 🔒 — aparece no hub e só entra com a senha, ou pelo código com a senha." : "Sala pública — aparece no hub para qualquer um entrar, ou pelo código.")} Técnicos na sala: <b>{state.players.length}/{state.maxPlayers || 8}</b>. Deixe esta tela aberta para os outros conseguirem entrar.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b><div style={{ height: 10 }} />
+            {!isHostRef.current && state.code !== "SOLO" && <p><b>Só quem criou a sala muda as opções da partida.</b> Você escolhe seu time, sua formação, postura e estilo.</p>}
             <label><b>Categoria do leilão</b></label>
-            <select style={input} value={categoria} onChange={(e) => { setCategoria(e.target.value); if (stateRef.current) { stateRef.current.categoria = e.target.value; update(stateRef.current); } setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
+            <select style={input} disabled={!isHostRef.current} value={state.categoria || categoria} onChange={(e) => { setCategoria(e.target.value); if (stateRef.current) { stateRef.current.categoria = e.target.value; update(stateRef.current); } setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
               <option value="brasileirao">Brasileirão (jogadores que atuam no Brasil)</option>
               <option value="america">América (craques das Américas)</option>
               <option value="europa">Europa (craques europeus)</option>
@@ -748,13 +749,13 @@ export default function Home() {
                 </button>))}
             </div>
             <label><b>Tempo de cada leilão (quem cria a sala decide)</b></label>
-            <select style={input} value={auctionSecs} onChange={(e) => setAuctionSecs(Number(e.target.value))}>
+            <select style={input} disabled={!isHostRef.current} value={isHostRef.current ? auctionSecs : (state.auctionSecs || 10)} onChange={(e) => { const v = Number(e.target.value); setAuctionSecs(v); if (stateRef.current) { stateRef.current.auctionSecs = v; update(stateRef.current); } }}>
               <option value={10}>10 segundos — rápido</option>
               <option value={20}>20 segundos — normal</option>
               <option value={30}>30 segundos — tranquilo</option>
             </select>
             <label><b>Overall escondido</b></label>
-            <select style={input} value={overallHidden ? "sim" : "nao"} onChange={(e) => setOverallHidden(e.target.value === "sim")}>
+            <select style={input} disabled={!isHostRef.current} value={(isHostRef.current ? overallHidden : state.overallHidden) ? "sim" : "nao"} onChange={(e) => { const v = e.target.value === "sim"; setOverallHidden(v); if (stateRef.current) { stateRef.current.overallHidden = v; update(stateRef.current); } }}>
               <option value="nao">Mostrar overall dos jogadores</option>
               <option value="sim">Esconder overall até o fim</option>
             </select>
@@ -767,13 +768,13 @@ export default function Home() {
               {["Equilibrado","Toque de bola","Contra-ataque","Bola longa","Jogo pelas pontas","Chute de fora"].map((t) => <option key={t}>{t}</option>)}
             </select>
             <label><b>Tamanho do time (o líder da sala decide para todo mundo)</b></label>
-            <select style={input} value={teamSizeChoice} onChange={(e) => { const v = Number(e.target.value); setTeamSizeChoice(v); const f = v === 5 ? "2-1-1 (time de 5)" : "4-3-3"; setFormation(f); updateMySetup({ formation: f }); }}>
+            <select style={input} disabled={!isHostRef.current} value={isHostRef.current ? teamSizeChoice : (state.teamSizeChoice || 11)} onChange={(e) => { const v = Number(e.target.value); setTeamSizeChoice(v); const f = v === 5 ? "2-1-1 (time de 5)" : "4-3-3"; setFormation(f); updateMySetup({ formation: f }); if (stateRef.current) { stateRef.current.teamSizeChoice = v; update(stateRef.current); } }}>
               <option value={11}>Time de 11</option>
               <option value={5}>Time de 5</option>
             </select>
             <label><b>Formação</b></label>
             <select style={input} value={formation} onChange={(e) => { setFormation(e.target.value); updateMySetup({ formation: e.target.value }); }}>
-              {Object.keys(FORM).filter((f) => teamSizeChoice === 5 ? f.includes("time de 5") : !f.includes("time de 5")).map((f) => <option key={f}>{f}</option>)}
+              {Object.keys(FORM).filter((f) => (isHostRef.current ? teamSizeChoice : (state.teamSizeChoice || 11)) === 5 ? f.includes("time de 5") : !f.includes("time de 5")).map((f) => <option key={f}>{f}</option>)}
             </select>
             </div>
             <p>Categoria da sala: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
@@ -869,7 +870,7 @@ export default function Home() {
                     style={{ width: 210, height: 250, objectFit: "contain", background: "linear-gradient(#dff3e4,#fff)", borderRadius: 14 }} />
                   <div>
                     <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1 }}>{pl.name}</div>
-                    <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {overallHidden ? "?" : pl.ovr}</div>
+                    <div style={{ fontSize: 18, margin: "8px 0" }}>{pl.pos} · {pl.club} · força {(isHostRef.current ? overallHidden : state.overallHidden) ? "?" : pl.ovr}</div>
                     <div style={{ fontSize: 30, fontWeight: 900, color: "#0b6b35" }}>
                       {a.bid ? `Lance atual: ${a.bid} pila` : "Lance inicial: 1 pila"}
                     </div>
