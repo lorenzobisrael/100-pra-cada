@@ -134,12 +134,25 @@ export default function Home() {
   const [publicRooms, setPublicRooms] = useState([]);
   const [marketOppId, setMarketOppId] = useState(null);
   const [msg, setMsg] = useState("");
+  const [spectating, setSpectating] = useState(false);
+  const spectatingRef = useRef(false);
   const [screen, setScreen] = useState("landing");
   const [account, setAccount] = useState(null);
   const [whatsapp, setWhatsapp] = useState("");
   const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
     if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
+  const pendingOfferRef = useRef(false);
+  useEffect(() => {
+    const mine = (state?.offers || []).some((o) => o.fromId === myIdRef.current);
+    if (mine) { pendingOfferRef.current = true; return; }
+    const log = state?.log || "";
+    const resolvedLog = log.startsWith("Mercado:") && !log.includes("fez uma proposta");
+    if ((pendingOfferRef.current || resolvedLog) && msg.startsWith("Proposta enviada")) {
+      pendingOfferRef.current = false; setMsg("");
+    }
+    if (state && state.phase !== "market") pendingOfferRef.current = false;
+  }, [state, msg]);
   async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
     if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
     if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
@@ -226,6 +239,7 @@ export default function Home() {
     return api;
   }
   function updateMySetup(partial) {
+    if (spectatingRef.current) return;
     const st = stateRef.current; if (!st) return;
     if (isHostRef.current) {
       const meP = st.players.find((x) => x.id === myIdRef.current);
@@ -279,11 +293,11 @@ export default function Home() {
           publishRoom(st.code, st.players.length);
           update(st);
         }
-      } else if (connRef.current) connRef.current.send({ t: "ping", id: myIdRef.current });
+      } else if (connRef.current && !spectatingRef.current) connRef.current.send({ t: "ping", id: myIdRef.current });
     }, 5000);
     const bye = () => { const st = stateRef.current; if (!st || st.code === "SOLO") return;
       if (isHostRef.current) { channelRef.current?.send({ t: "host-leave" }); removeRoom(st.code); }
-      else connRef.current?.send({ t: "leave", id: myIdRef.current }); };
+      else if (!spectatingRef.current) connRef.current?.send({ t: "leave", id: myIdRef.current }); };
     window.addEventListener("pagehide", bye);
     window.addEventListener("beforeunload", bye);
     return () => { clearInterval(t); window.removeEventListener("pagehide", bye); window.removeEventListener("beforeunload", bye); };
@@ -400,6 +414,7 @@ export default function Home() {
   }, []);
 
   async function createRoom() {
+    if (!account) return setMsg("Para criar uma sala, você precisa criar uma conta ou entrar com Google aqui em cima. Sem conta, você ainda pode entrar numa sala existente ou jogar contra o computador.");
     if (roomVisibility === "privada" && roomPassword.trim().length < 3)
       return setMsg("Sala privada precisa de uma senha com pelo menos 3 caracteres.");
     setMsg("Criando a sala…");
@@ -423,6 +438,10 @@ export default function Home() {
         publishRoom(st.code, st.players.length);
         update(st); return;
       }
+      if (d.t === "watch") {
+        if (st.publica === false) { ch.send({ t: "reject", to: d.id, reason: "Sala privada não tem espectador. Só salas públicas dá para assistir." }); return; }
+        ch.send({ t: "state", state: st }); return;
+      }
       if (d.t === "ping") { lastSeenRef.current[d.id] = Date.now(); return; }
       if (d.t === "leave") {
         const left = st.players.find((x) => x.id === d.id);
@@ -435,10 +454,10 @@ export default function Home() {
         publishRoom(st.code, st.players.length);
         update(st); return;
       }
-      if (d.t === "setup") { const gp = st.players.find((x) => x.id === d.id);
+      if (d.t === "setup") { const gp = st.players.find((x) => x.id === d.id); if (!gp) return;
         if (gp) { if (d.team) gp.team = d.team; if (d.formation) gp.formation = d.formation; if (d.coach) gp.coach = d.coach; } update(st); return; }
       if (d.t === "bid") applyBid(st, d.id, d.amount);
-      if (d.t === "chat") st.chat = [...(st.chat || []), { from: d.from, text: String(d.text).slice(0, 120) }].slice(-30);
+      if (d.t === "chat" && st.players.some((x) => x.id === d.id)) st.chat = [...(st.chat || []), { from: d.from, text: String(d.text).slice(0, 120) }].slice(-30);
       if (d.t === "pass") applyPass(st, d.id);
       if (d.t === "choose" && st.choice && st.choice.playerId === d.id) {
         const gp = st.players.find((x) => x.id === d.id); gp.slots = gp.slots || {}; gp.slots[st.choice.idx] = d.slot || d.label;
@@ -447,7 +466,7 @@ export default function Home() {
       }
       if (d.t === "market-offer") marketOffer(st, d.fromId, d.toId, d.targetIdx, d.swapIdx, d.money);
       if (d.t === "market-answer") marketAnswer(st, d.offerId, d.accept);
-      if (d.t === "final") st.phase = "end";
+      if (d.t === "final" && st.players.some((x) => x.id === d.id)) st.phase = "end";
       update(st);
     });
     if (!ch) return setMsg("Conexão das salas ainda não está ligada.");
@@ -459,6 +478,7 @@ export default function Home() {
     if (code.length < 5) return setMsg("Digite o código de 5 letras da sala.");
     const password = passwordArg !== undefined ? passwordArg : joinPassword.trim();
     setMsg("Conectando na sala " + code + "…");
+    spectatingRef.current = false; setSpectating(false);
     isHostRef.current = false;
     myIdRef.current = "guest-" + Math.random().toString(36).slice(2, 9);
     let settled = false, joinTimer = null;
@@ -484,7 +504,41 @@ export default function Home() {
         setMsg("Não consegui entrar na sala " + code + ": ninguém respondeu. Confira o código, peça para quem criou deixar a tela da sala aberta (sem atualizar a página) e toque em Entrar de novo. Se a sala for privada, confira também a senha."); }
     }, 16000);
   }
+  async function watchRoom(codeArg) {
+    const code = String(codeArg || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length < 5) return setMsg("Código da sala inválido para assistir.");
+    setMsg("Entrando como espectador na sala " + code + "…");
+    spectatingRef.current = true; setSpectating(true);
+    isHostRef.current = false;
+    myIdRef.current = "spectator-" + Math.random().toString(36).slice(2, 9);
+    let settled = false, watchTimer = null;
+    const ch = openChannel(code, (d) => {
+      if (!d) return;
+      if (d.t === "reject" && d.to === myIdRef.current) {
+        settled = true; if (watchTimer) clearInterval(watchTimer);
+        spectatingRef.current = false; setSpectating(false);
+        setMsg(d.reason || "Não consegui assistir a essa sala."); return;
+      }
+      if (d.t === "host-leave") { setState(null); spectatingRef.current = false; setSpectating(false);
+        setMsg("Quem criou a sala saiu, então a sala acabou."); return; }
+      if (d.t === "state" && d.state) {
+        if (!settled) { settled = true; if (watchTimer) clearInterval(watchTimer); setMsg(""); }
+        setState(d.state);
+      }
+    });
+    if (!ch) { spectatingRef.current = false; setSpectating(false); return setMsg("Conexão das salas ainda não está ligada."); }
+    connRef.current = ch;
+    let tries = 0;
+    const sendWatch = () => { tries++; ch.send({ t: "watch", id: myIdRef.current }); };
+    ch.onJoin = () => { sendWatch(); watchTimer = setInterval(() => { if (!settled && tries < 6) sendWatch(); }, 2500); };
+    setTimeout(() => {
+      if (!settled) { if (watchTimer) clearInterval(watchTimer);
+        spectatingRef.current = false; setSpectating(false);
+        setMsg("Não consegui assistir à sala " + code + ": ninguém respondeu. Ela pode ter fechado ou já ter começado sem o anfitrião transmitir. Atualize o hub e tente de novo."); }
+    }, 16000);
+  }
   function solo() {
+    spectatingRef.current = false; setSpectating(false);
     isHostRef.current = true; myIdRef.current = "host";
     const s = { phase: "lobby", code: "SOLO", players: [
       { id: "host", ...setup(), money: 100, squad: [] },
@@ -493,6 +547,7 @@ export default function Home() {
     setState(s);
   }
   function bid(add) {
+    if (spectatingRef.current) return;
     const s = stateRef.current, a = s.auction;
     const amount = a.bid + add;
     if (isHostRef.current) { applyBid(s, myIdRef.current, amount); update(s); }
@@ -537,6 +592,7 @@ export default function Home() {
     else s.log = `Mercado: o ${to ? to.team : "time"} recusou a proposta do ${from ? from.team : "outro time"}.`;
   }
   function proposeMarket() {
+    if (spectatingRef.current) return;
     const s = stateRef.current; if (!s || marketTarget === null || marketSwap === null) return;
     const opp = s.players.find((p) => p.id === marketOppId) || s.players.find((p) => p.id !== myIdRef.current);
     if (!opp) return;
@@ -546,20 +602,24 @@ export default function Home() {
     setMsg(opp.bot ? "" : "Proposta enviada. Esperando o outro técnico aceitar ou recusar.");
   }
   function answerOffer(offerId, accept) {
+    if (spectatingRef.current) return;
     const s = stateRef.current; if (!s) return;
     if (isHostRef.current) { marketAnswer(s, offerId, accept); update(s); }
     else connRef.current?.send({ t: "market-answer", offerId, accept });
   }
   function sendChat() {
+    if (spectatingRef.current) return;
     const text = chatText.trim().slice(0, 120); if (!text) return;
     if (/https?:|www\.|\d{4,}/.test(text)) { setMsg("Chat sem links nem telefone."); return; }
     setChatText("");
     if (isHostRef.current) { const s = stateRef.current; s.chat = [...(s.chat || []), { from: coach || "Técnico", text }].slice(-30); update(s); }
-    else connRef.current?.send({ t: "chat", from: coach || "Técnico", text });
+    else connRef.current?.send({ t: "chat", id: myIdRef.current, from: coach || "Técnico", text });
   }
-  function goFinal() { const s = stateRef.current; if (!s) return;
+  function goFinal() {
+    if (spectatingRef.current) return; const s = stateRef.current; if (!s) return;
     if (isHostRef.current) { s.phase = "end"; update(s); } else connRef.current?.send({ t: "final" }); }
   function choosePosition(slot, label) {
+    if (spectatingRef.current) return;
     const s = stateRef.current; if (!s || !s.choice) return;
     if (isHostRef.current) {
       const p = s.players.find((x) => x.id === s.choice.playerId);
@@ -571,6 +631,7 @@ export default function Home() {
     } else connRef.current?.send({ t: "choose", id: myIdRef.current, slot, label });
   }
   function pass() {
+    if (spectatingRef.current) return;
     const s = stateRef.current;
     if (isHostRef.current) { applyPass(s, myIdRef.current); update(s); }
     else connRef.current?.send({ t: "pass", id: myIdRef.current });
@@ -616,7 +677,7 @@ export default function Home() {
             <button onClick={() => setScreen("game")} style={{ background: "#ffd400", border: 0, borderRadius: 12, padding: "17px 34px", fontWeight: 900, fontSize: 20, cursor: "pointer" }}>
               Jogar agora
             </button>
-            <p style={{ opacity: 0.85 }}>Grátis · sem cadastro · jogue com um amigo de outra casa ou contra o computador</p>
+            <p style={{ opacity: 0.85 }}>Grátis · versão Beta β 3.2 · para criar sala precisa de conta; entrar numa sala e jogar contra o computador é sem cadastro</p>
           </section>
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, transform: `translateY(${Math.min(scrollY * -0.04, 0)}px)` }}>
@@ -660,7 +721,7 @@ export default function Home() {
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0", boxShadow: "0 1px 3px rgba(16,24,40,.06)" }}>
             <h2>Perguntas rápidas</h2>
             <p><b>É de graça?</b> Sim. O dinheiro do jogo é de mentira, não tem aposta nem prêmio.</p>
-            <p><b>Precisa criar conta?</b> Não. É só escolher nome de técnico e de time e jogar.</p>
+            <p><b>Precisa criar conta?</b> Para <b>criar uma sala</b>, sim: crie sua conta ou entre com Google. Para entrar numa sala que já existe, assistir a uma sala pública ou jogar contra o computador, não precisa.</p>
             <p><b>Posso jogar no celular?</b> Pode, o site funciona no celular e no computador.</p>
             <p><b>O que acontece se eu fechar a aba?</b> A partida acaba para você. Crie outra sala quando voltar.</p>
           </section>
@@ -705,7 +766,7 @@ export default function Home() {
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
-            <p><b>Versão atual: 3.2 “Lítio”</b></p>
+            <p><b>Versão atual: Beta β 3.2</b> — o jogo ainda está em beta, o lançamento oficial 1.0 ainda não aconteceu. O β é a letra grega beta.</p>
             <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 foi <b>Hélio</b>, 3.0 é <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
               {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
@@ -713,11 +774,12 @@ export default function Home() {
                   <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
                   <div style={{ fontSize: 11, fontWeight: n === 3 ? 800 : 500 }}>{nome}</div>
-                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "3.2 atual" : `${n}.0`}</div>
+                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "β 3.2 atual" : `${n}.0`}</div>
                 </div>
               ))}
             </div>
             <ul style={{ lineHeight: 1.8 }}>
+              <li><b>Beta β 3.2 — Espectador e conta para criar sala:</b> dá para assistir a salas públicas pelo hub, sem ocupar vaga de técnico; criar sala agora exige conta criada ou login com Google (entrar e jogar solo continuam sem conta); e a mensagem “Proposta enviada” do mercado some quando a proposta é aceita ou recusada.</li>
               <li><b>3.2 “Lítio” — Mercado de verdade:</b> só 40 jogadores por rodada e, se o time não fechar, completa com aleatórios da categoria; no mercado, propostas entre técnicos de verdade, com aceitar e recusar, troca de jogadores da mesma posição e pila na troca.</li>
               <li><b>3.1 “Lítio” — Salas de verdade:</b> até 8 técnicos na mesma sala, hub de salas públicas e privadas com nome e senha, erro claro quando não consegue entrar, e posição escolhida clicando no campinho (LE, ZAG, LD e o resto), salva exatamente onde você clicou.</li>
               <li><b>3.0 “Lítio” — Mascote e logo oficial:</b> cabra GOAT camisa 100 como logo, nota de 100 pila no hero, cards de categoria coloridos e contagem antes do leilão.</li>
@@ -729,7 +791,7 @@ export default function Home() {
             </ul>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 · versão 3.2 “Lítio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão Beta β 3.2 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilao-dos-100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
@@ -764,7 +826,7 @@ export default function Home() {
         <div style={{ opacity: 0.85, fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div><button onClick={toggleMusic} style={{ background: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8 }}>{musicOn ? "Parar música" : "Música de fundo"}</button>
         <button onClick={() => { const st = stateRef.current;
           if (st && st.code !== "SOLO") { if (isHostRef.current) { channelRef.current?.send({ t: "host-leave" }); removeRoom(st.code); }
-            else connRef.current?.send({ t: "leave", id: myIdRef.current }); }
+            else if (!spectatingRef.current) connRef.current?.send({ t: "leave", id: myIdRef.current }); }
           setTimeout(() => location.reload(), 250); }} style={{ background: "#ffffff", color: "#374151", border: "1px solid #d1d5db", borderRadius: 99, padding: "6px 14px", fontWeight: "bold", cursor: "pointer", marginTop: 8, marginLeft: 8 }}>Sair</button>
       </header>
       <><style>{`.carta-hover{transition:transform .25s ease, box-shadow .25s ease; transform-style:preserve-3d}.carta-hover:hover{transform:perspective(700px) rotateX(6deg) rotateY(-8deg) translateY(-6px) scale(1.03)}img.carta-hover:hover{box-shadow:none}.moeda-hover{transition:transform .4s ease;display:inline-block}.moeda-hover:hover{transform:rotateY(360deg) scale(1.12)}`}</style><main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
@@ -790,7 +852,7 @@ export default function Home() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
               <div>
                 <h3>Criar sala</h3>
-                <p>Você cria a sala, ela aparece no hub para todo mundo ver, e também dá para entrar pelo código.</p>
+                <p>Você cria a sala, ela aparece no hub para todo mundo ver, e também dá para entrar pelo código. <b>Para criar sala, precisa ter conta criada ou estar logado com Google</b> (aqui em cima). Entrar numa sala e jogar solo continuam sem conta.</p>
                 <label><b>Nome da sala</b></label>
                 <input style={input} maxLength={40} value={roomName} onChange={(e) => setRoomName(e.target.value)} placeholder="Ex.: Sala do Lorenzo" />
                 <label><b>Tipo da sala</b></label>
@@ -821,14 +883,18 @@ export default function Home() {
             <p><b>{msg}</b></p>
             <div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 14, margin: "14px 0" }}>
               <h3 style={{ marginTop: 0 }}>Hub de salas</h3>
-              <p>Salas abertas agora. Sala pública entra direto; sala privada pede a senha aqui em cima.</p>
+              <p>Salas abertas agora. Sala pública entra direto ou dá para <b>assistir como espectador</b>; sala privada pede a senha aqui em cima.</p>
               <button style={btn} onClick={refreshRooms}>Atualizar salas</button>
               {publicRooms.length === 0 ? <p>Nenhuma sala aberta agora. Crie a sua e ela aparece aqui.</p> :
                 publicRooms.map((r) => (
                   <div key={r.codigo} style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #e5e7eb", padding: "10px 0" }}>
                     <div><b>{r.nome}</b><br /><span>{r.publica ? "Pública" : "Privada 🔒"} · {r.jogadores}/{r.max_jogadores} técnicos · {CATEGORY_NAMES[r.categoria] || r.categoria}</span></div>
+                    <span>
                     <button style={{ ...btn, background: "#159947", color: "#fff" }} disabled={r.jogadores >= r.max_jogadores}
                       onClick={() => joinRoom(r.codigo, joinPassword.trim())}>{r.jogadores >= r.max_jogadores ? "Sala cheia" : "Entrar"}</button>
+                    {r.publica && <button style={{ ...btn, background: "#ffffff", border: "1px solid #d1d5db" }}
+                      onClick={() => watchRoom(r.codigo)}>Assistir</button>}
+                    </span>
                   </div>))}
             </div>
             <p><b>Como joga:</b> cada técnico começa com <b>100 pila</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
@@ -839,6 +905,7 @@ export default function Home() {
         {state?.phase === "lobby" && (
           <section style={card}>
             <h2>{state.roomName || "Sala"}</h2>
+            {spectating && <p style={{ background: "#e0f2fe", border: "1px solid #38bdf8", borderRadius: 10, padding: "8px 12px" }}><b>👀 Você está assistindo como espectador.</b> Você não ocupa vaga de técnico e não dá lance. É só acompanhar o lobby, o leilão, o mercado e a final.</p>}
             <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
             <p>{state.code === "SOLO" ? "Partida contra o computador." : (state.publica === false ? "Sala privada 🔒 — aparece no hub e só entra com a senha, ou pelo código com a senha." : "Sala pública — aparece no hub para qualquer um entrar, ou pelo código.")} Técnicos na sala: <b>{state.players.length}/{state.maxPlayers || 8}</b>. Deixe esta tela aberta para os outros conseguirem entrar.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b><div style={{ height: 10 }} />
             {!isHostRef.current && state.code !== "SOLO" && <p><b>Só quem criou a sala muda as opções da partida.</b> Você escolhe seu time, sua formação, postura e estilo.</p>}
@@ -908,8 +975,10 @@ export default function Home() {
             <div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0" }}>
               <b>Chat da sala</b>
               {(state.chat || []).map((m, i) => <p key={i} style={{ margin: "4px 0" }}><b>{m.from}:</b> {m.text}</p>)}
+              {!spectating && (<>
               <input style={{ ...input, maxWidth: 420 }} maxLength={120} value={chatText} onChange={(e) => setChatText(e.target.value)} placeholder="Mensagem (até 120 caracteres)" />
               <button style={btn} onClick={sendChat}>Enviar</button>
+              </>)}
             </div>
             <p>{state.players.length < 2 ? "Esperando os outros técnicos entrarem pelo hub ou pelo código…" : state.players.length + " técnicos na sala. Pode começar quando todo mundo tiver entrado."}</p>
           </section>
@@ -918,6 +987,7 @@ export default function Home() {
         {state && state.phase !== "lobby" && (
           <>
             <section style={card}>
+              {spectating && <p style={{ background: "#e0f2fe", border: "1px solid #38bdf8", borderRadius: 10, padding: "8px 12px" }}><b>👀 Você está assistindo como espectador.</b> Sem lance, sem passar, sem trocar: só acompanhar.</p>}
               {state.phase === "choose" && state.choice ? (
                 <>
                   <h2>Onde {PLAYERS[state.choice.idx].name} vai jogar?</h2>
@@ -954,8 +1024,10 @@ export default function Home() {
                         </div>); })}
                       {(state.offers || []).filter((o) => o.fromId === myIdRef.current).map((o) => { const to = state.players.find((x) => x.id === o.toId); return (
                         <p key={o.id}><b>Proposta enviada para o {to?.team}</b>, esperando resposta…</p>); })}
+                      {!spectating && (<>
                       <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={proposeMarket}>Fazer proposta</button>
                       <button style={{ ...btn, background: "#ffd400" }} onClick={goFinal}>Ir para a final</button>
+                      </>)}
                       <p><b>{msg}</b></p>
                     </>); })()}
                 </>
@@ -1011,7 +1083,7 @@ export default function Home() {
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(1)}>Dar lance +1</button>
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(5)}>+5</button>
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(10)}>+10</button>
-                      <button style={{ ...btn, background: "#d93636", color: "#fff" }} onClick={pass}>Passar</button>
+                      <button style={{ ...btn, background: "#d93636", color: "#fff", opacity: spectating ? 0.4 : 1 }} disabled={spectating} onClick={pass}>Passar</button>
                     </div>
                     {me && me.squad.length >= teamSize(me)
                         ? <p><b>Seu time já está completo: todas as posições ocupadas. Você não pode comprar mais jogadores, só assistir e passar.</b></p>
