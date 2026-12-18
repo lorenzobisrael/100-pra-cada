@@ -188,9 +188,55 @@ export default function Home() {
   stateRef.current = state;
 
   const setup = () => ({ coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation });
-  const broadcast = (s) => { connsRef.current.forEach((c) => { if (c.open) c.send(s); }); };
+  const broadcast = (s) => { if (channelRef.current) channelRef.current.send({ t: "state", state: s }); };
   const supa = () => { const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     return url && key ? { url, headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" } } : null; };
+  const channelRef = useRef(null);
+  function openChannel(code, onMessage) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return null;
+    const wsUrl = url.replace("https://", "wss://") + "/realtime/v1/websocket?apikey=" + encodeURIComponent(key) + "&vsn=1.0.0";
+    const ws = new WebSocket(wsUrl);
+    const topic = "realtime:leilao-" + code;
+    let ref = 0, joined = false;
+    const queue = [];
+    const sendRaw = (obj) => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); };
+    const api = {
+      open: false,
+      send: (payload) => {
+        const msg = { topic, event: "broadcast", payload: { type: "broadcast", event: "msg", payload }, ref: String(++ref) };
+        if (joined) sendRaw(msg); else queue.push(msg);
+      },
+      close: () => { try { ws.close(); } catch {} },
+    };
+    ws.onopen = () => sendRaw({ topic, event: "phx_join", payload: { config: { broadcast: { self: false } } }, ref: String(++ref) });
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.event === "phx_reply" && m.payload?.status === "ok" && !joined) {
+        joined = true; api.open = true;
+        queue.splice(0).forEach(sendRaw);
+        if (api.onJoin) api.onJoin();
+      }
+      if (m.event === "broadcast" && m.payload?.event === "msg") onMessage(m.payload.payload);
+    };
+    const hb = setInterval(() => sendRaw({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) }), 25000);
+    ws.onclose = () => { api.open = false; clearInterval(hb); };
+    channelRef.current = api;
+    return api;
+  }
+  function updateMySetup(partial) {
+    const st = stateRef.current; if (!st) return;
+    if (isHostRef.current) {
+      const meP = st.players.find((x) => x.id === myIdRef.current);
+      if (meP) Object.assign(meP, partial);
+      update(st);
+    } else {
+      const meP = st.players.find((x) => x.id === myIdRef.current);
+      if (meP) Object.assign(meP, partial);
+      setState({ ...st });
+      connRef.current?.send({ t: "setup", id: myIdRef.current, ...partial });
+    }
+  }
   async function publishRoom(code, playersCount) {
     const db = supa(); if (!db) return;
     try { await fetch(db.url + "/rest/v1/salas", { method: "POST",
@@ -296,116 +342,70 @@ export default function Home() {
     if (roomVisibility === "privada" && roomPassword.trim().length < 3)
       return setMsg("Sala privada precisa de uma senha com pelo menos 3 caracteres.");
     setMsg("Criando a sala…");
-    const { default: Peer } = await import("peerjs");
     const code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("");
     isHostRef.current = true; myIdRef.current = "host"; connsRef.current = [];
     roomPasswordRef.current = roomVisibility === "privada" ? roomPassword.trim() : "";
-    const peer = new Peer("cem-pra-cada-" + code, { config: { iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
-      ] } });
-    peerRef.current = peer;
-    peer.on("open", () => {
-      setMsg("");
-      setState({ phase: "lobby", code, roomName: roomName.trim() || ("Sala do " + (coach.trim() || "Técnico")),
-        publica: roomVisibility === "publica", maxPlayers,
-        players: [{ id: "host", ...setup(), money: 100, squad: [] }], categoria, queue: [], auction: null, log: "", chat: [] });
-      publishRoom(code, 1);
+    const initial = { phase: "lobby", code, roomName: roomName.trim() || ("Sala do " + (coach.trim() || "Técnico")),
+      publica: roomVisibility === "publica", maxPlayers,
+      players: [{ id: "host", ...setup(), money: 100, squad: [] }], categoria, queue: [], auction: null, log: "", chat: [] };
+    const ch = openChannel(code, (d) => {
+      const st = stateRef.current; if (!st || !d) return;
+      if (d.t === "join") {
+        if (st.phase !== "lobby") { ch.send({ t: "reject", to: d.id, reason: "Essa sala já começou o leilão. Peça para criarem outra sala." }); return; }
+        if (roomPasswordRef.current && String(d.password || "") !== roomPasswordRef.current) {
+          ch.send({ t: "reject", to: d.id, reason: "Senha da sala errada. Confira a senha e tente entrar de novo." }); return; }
+        if (!st.players.find((x) => x.id === d.id) && st.players.length >= (st.maxPlayers || 8)) {
+          ch.send({ t: "reject", to: d.id, reason: "Essa sala já está cheia (" + (st.maxPlayers || 8) + " técnicos)." }); return; }
+        if (!st.players.find((x) => x.id === d.id))
+          st.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
+        publishRoom(st.code, st.players.length);
+        update(st); return;
+      }
+      if (d.t === "setup") { const gp = st.players.find((x) => x.id === d.id);
+        if (gp) { if (d.team) gp.team = d.team; if (d.formation) gp.formation = d.formation; if (d.coach) gp.coach = d.coach; } update(st); return; }
+      if (d.t === "bid") applyBid(st, d.id, d.amount);
+      if (d.t === "chat") st.chat = [...(st.chat || []), { from: d.from, text: String(d.text).slice(0, 120) }].slice(-30);
+      if (d.t === "pass") applyPass(st, d.id);
+      if (d.t === "choose" && st.choice && st.choice.playerId === d.id) {
+        const gp = st.players.find((x) => x.id === d.id); gp.slots = gp.slots || {}; gp.slots[st.choice.idx] = d.slot || d.label;
+        st.log = `${PLAYERS[st.choice.idx].name} vai jogar de ${d.label} no ${gp.team}.`; st.choice = null; st.phase = "auction";
+        if (st.players.every((x) => x.squad.length >= teamSize(x))) st.phase = "market"; else nextPlayer(st);
+      }
+      if (d.t === "final") st.phase = "end";
+      update(st);
     });
-    peer.on("connection", (c) => {
-      connsRef.current = [...connsRef.current.filter((x) => x !== c), c];
-      let guestId = null;
-      c.on("data", (d) => {
-        const s = stateRef.current; if (!s) return;
-        if (d.t === "join") {
-          if (s.phase !== "lobby") { c.send({ t: "reject", reason: "Essa sala já começou o leilão. Peça para criarem outra sala." }); setTimeout(() => c.close(), 300); return; }
-          if (roomPasswordRef.current && String(d.password || "") !== roomPasswordRef.current) {
-            c.send({ t: "reject", reason: "Senha da sala errada. Confira a senha e tente entrar de novo." }); setTimeout(() => c.close(), 300); return; }
-          if (!s.players.find((p) => p.id === d.id) && s.players.length >= (s.maxPlayers || 8)) {
-            c.send({ t: "reject", reason: "Essa sala já está cheia (" + (s.maxPlayers || 8) + " técnicos)." }); setTimeout(() => c.close(), 300); return; }
-          guestId = d.id;
-          if (!s.players.find((p) => p.id === d.id))
-            s.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
-          publishRoom(s.code, s.players.length);
-        }
-        if (d.t === "bid") applyBid(s, d.id, d.amount);
-        if (d.t === "chat") s.chat = [...(s.chat || []), { from: d.from, text: String(d.text).slice(0, 120) }].slice(-30);
-        if (d.t === "pass") applyPass(s, d.id);
-        if (d.t === "choose" && s.choice && s.choice.playerId === d.id) {
-          const p = s.players.find((x) => x.id === d.id); p.slots = p.slots || {}; p.slots[s.choice.idx] = d.slot || d.label;
-          s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${d.label} no ${p.team}.`; s.choice = null; s.phase = "auction";
-          if (s.players.every((x) => x.squad.length >= teamSize(x))) s.phase = "market"; else nextPlayer(s);
-        }
-        if (d.t === "final") { s.phase = "end"; }
-        if (d.t === "market") { s.log = d.log || s.log; if (d.players) s.players = d.players; }
-        update(s);
-      });
-      c.on("close", () => {
-        connsRef.current = connsRef.current.filter((x) => x !== c);
-        const s = stateRef.current;
-        if (s && guestId && s.phase === "lobby") {
-          s.players = s.players.filter((p) => p.id !== guestId);
-          publishRoom(s.code, s.players.length); update(s);
-        }
-      });
-    });
-    peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
-    peer.on("error", (e) => setMsg(e.type === "unavailable-id" ? "Esse código já está em uso, toca em Criar sala de novo para gerar outro." : "Deu erro de conexão ao criar a sala. Tenta criar de novo."));
+    if (!ch) return setMsg("Conexão das salas ainda não está ligada.");
+    ch.onJoin = () => { setMsg(""); setState(initial); publishRoom(code, 1); };
+    setTimeout(() => { if (!stateRef.current) setMsg("Não consegui criar a sala: a conexão não respondeu. Tenta criar de novo."); }, 10000);
   }
   async function joinRoom(codeArg, passwordArg) {
     const code = String(codeArg || joinCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length < 5) return setMsg("Digite o código de 5 letras da sala.");
     const password = passwordArg !== undefined ? passwordArg : joinPassword.trim();
     setMsg("Conectando na sala " + code + "…");
-    const { default: Peer } = await import("peerjs");
     isHostRef.current = false;
     myIdRef.current = "guest-" + Math.random().toString(36).slice(2, 9);
-    const peer = new Peer({ config: { iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-        { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
-      ] } });
-    peerRef.current = peer;
-    let tries = 0, settled = false;
-    const fail = (text) => { if (!settled) { settled = true; setMsg(text); } };
-    const tryConnect = () => {
-      if (settled) return;
-      tries++;
-      setMsg(tries > 1 ? "Tentando entrar de novo… (" + tries + "/4)" : "Conectando na sala " + code + "…");
-      const c = peer.connect("cem-pra-cada-" + code, { reliable: true });
-      connRef.current = c;
-      const timer = setTimeout(() => {
-        if (settled || stateRef.current) return;
-        try { c.close(); } catch {}
-        if (tries < 4) tryConnect();
-        else fail("Não consegui entrar na sala " + code + ": a conexão não respondeu. Confira o código, peça para quem criou deixar a tela da sala aberta (sem atualizar a página nem fechar o navegador) e toque em Entrar de novo. Se a sala for privada, confira também a senha.");
-      }, 12000);
-      c.on("open", () => { c.send({ t: "join", id: myIdRef.current, password, ...setup() }); });
-      c.on("data", (d) => {
-        if (d && d.t === "reject") { clearTimeout(timer); fail(d.reason || "Não consegui entrar nessa sala."); try { c.close(); } catch {} return; }
-        clearTimeout(timer); settled = true; setMsg(""); setState(d);
-      });
-      c.on("error", () => {
-        clearTimeout(timer);
-        if (!settled && tries < 4) setTimeout(tryConnect, 1500);
-        else fail("Não consegui entrar na sala " + code + ". Confira o código e a senha, e peça para quem criou deixar a tela da sala aberta. Depois toque em Entrar de novo.");
-      });
-      c.on("close", () => {
-        if (!settled && !stateRef.current && tries >= 4)
-          fail("A conexão com a sala " + code + " caiu antes de entrar. Toque em Entrar de novo.");
-      });
-    };
-    peer.on("open", tryConnect);
-    peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
-    peer.on("error", (e) => {
-      if (e.type === "peer-unavailable" && tries < 4 && !settled) { setTimeout(tryConnect, 1500); return; }
-      fail("Não achei a sala " + code + ". Confira o código e peça para quem criou a sala deixar a tela da sala aberta, sem atualizar a página. Depois toque em Entrar de novo.");
+    let settled = false, joinTimer = null;
+    const ch = openChannel(code, (d) => {
+      if (!d) return;
+      if (d.t === "reject" && d.to === myIdRef.current) {
+        settled = true; if (joinTimer) clearInterval(joinTimer);
+        setMsg(d.reason || "Não consegui entrar nessa sala."); return;
+      }
+      if (d.t === "state" && d.state) {
+        if (!settled) { settled = true; if (joinTimer) clearInterval(joinTimer); setMsg(""); }
+        setState(d.state);
+      }
     });
+    if (!ch) return setMsg("Conexão das salas ainda não está ligada.");
+    connRef.current = ch;
+    let tries = 0;
+    const sendJoin = () => { tries++; ch.send({ t: "join", id: myIdRef.current, password, ...setup() }); };
+    ch.onJoin = () => { sendJoin(); joinTimer = setInterval(() => { if (!settled && tries < 6) sendJoin(); }, 2500); };
+    setTimeout(() => {
+      if (!settled) { if (joinTimer) clearInterval(joinTimer);
+        setMsg("Não consegui entrar na sala " + code + ": ninguém respondeu. Confira o código, peça para quem criou deixar a tela da sala aberta (sem atualizar a página) e toque em Entrar de novo. Se a sala for privada, confira também a senha."); }
+    }, 16000);
   }
   function solo() {
     isHostRef.current = true; myIdRef.current = "host";
@@ -736,7 +736,7 @@ export default function Home() {
             <label><b>Time que você vai representar nesta categoria</b></label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(84px,1fr))", gap: 10, margin: "8px 0 14px" }}>
               {TEAMS_BY_CATEGORY[categoria].map((t) => (
-                <button key={t} type="button" onClick={() => { setTimeFavorito(t); setTeam(t); }}
+                <button key={t} type="button" onClick={() => { setTimeFavorito(t); setTeam(t); updateMySetup({ team: t }); }}
                   style={{ background: timeFavorito === t ? "#dcfce7" : "#ffffff", border: timeFavorito === t ? "3px solid #159947" : "1px solid #e5e7eb", borderRadius: 14, padding: 8, cursor: "pointer", textAlign: "center" }}>
                   {TEAM_LOGOS[categoria]?.[t]
                     ? <img src={TEAM_LOGOS[categoria][t]} alt={t} referrerPolicy="no-referrer" style={{ width: 64, height: 64, objectFit: "contain", background: "#fff", padding: 4, boxSizing: "border-box" }} />
@@ -764,12 +764,12 @@ export default function Home() {
               {["Equilibrado","Toque de bola","Contra-ataque","Bola longa","Jogo pelas pontas","Chute de fora"].map((t) => <option key={t}>{t}</option>)}
             </select>
             <label><b>Tamanho do time (o líder da sala decide para todo mundo)</b></label>
-            <select style={input} value={teamSizeChoice} onChange={(e) => { const v = Number(e.target.value); setTeamSizeChoice(v); setFormation(v === 5 ? "2-1-1 (time de 5)" : "4-3-3"); }}>
+            <select style={input} value={teamSizeChoice} onChange={(e) => { const v = Number(e.target.value); setTeamSizeChoice(v); const f = v === 5 ? "2-1-1 (time de 5)" : "4-3-3"; setFormation(f); updateMySetup({ formation: f }); }}>
               <option value={11}>Time de 11</option>
               <option value={5}>Time de 5</option>
             </select>
             <label><b>Formação</b></label>
-            <select style={input} value={formation} onChange={(e) => setFormation(e.target.value)}>
+            <select style={input} value={formation} onChange={(e) => { setFormation(e.target.value); updateMySetup({ formation: e.target.value }); }}>
               {Object.keys(FORM).filter((f) => teamSizeChoice === 5 ? f.includes("time de 5") : !f.includes("time de 5")).map((f) => <option key={f}>{f}</option>)}
             </select>
             </div>
