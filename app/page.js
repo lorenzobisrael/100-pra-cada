@@ -142,6 +142,20 @@ export default function Home() {
   const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
     if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
+  useEffect(() => { const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const token = hash.get("access_token"); if (!token) return;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (!url || !key) return;
+    fetch(url + "/auth/v1/user", { headers: { apikey: key, Authorization: "Bearer " + token } })
+      .then((r) => (r.ok ? r.json() : null)).then((u) => { if (!u) return;
+        let saved = null; try { saved = JSON.parse(localStorage.getItem("leilao100-conta") || "null"); } catch {}
+        const name = u.user_metadata?.full_name || u.user_metadata?.name || (u.email || "").split("@")[0] || "Técnico";
+        const a = { coach: saved?.coach || name, team: saved?.team || "Meu Time", formation: saved?.formation || "4-3-3",
+          whatsapp: saved?.whatsapp || "", whatsappOk: !!saved?.whatsappOk, google: true };
+        localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
+        setCoach(a.coach); setTeam(a.team); setFormation(a.formation);
+        setMsg("Você entrou com Google, " + a.coach + ". Agora já pode criar sala."); }).catch(() => {}); }, []);
   async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
     if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
     if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
