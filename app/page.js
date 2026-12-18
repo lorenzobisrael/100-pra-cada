@@ -594,7 +594,7 @@ export default function Home() {
           
           <section style={{ background: "#ffffff", color: "#111827", border: "1px solid #e5e7eb", borderRadius: 16, padding: 22, margin: "18px 0" }}>
             <h2>Versões e changelog</h2>
-            <p><b>Versão atual: 3.0 “Lítio”</b></p>
+            <p><b>Versão atual: 3.1 “Lítio”</b></p>
             <p style={{ lineHeight: 1.7 }}>Os nomes das versões seguem a tabela periódica, em português e na ordem dos elementos. As atualizações menores mantêm o elemento — toda a linha 1.x é <b>Hidrogênio</b> — e cada grande atualização (major) avança para o próximo: 2.0 foi <b>Hélio</b>, 3.0 é <b>Lítio</b>, e assim por diante, até chegar no Argônio lá na 18.0.</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "14px 0 6px" }}>
               {[[1,"H","Hidrogênio"],[2,"He","Hélio"],[3,"Li","Lítio"],[4,"Be","Berílio"],[5,"B","Boro"],[6,"C","Carbono"],[7,"N","Nitrogênio"],[8,"O","Oxigênio"],[9,"F","Flúor"],[10,"Ne","Neônio"]].map(([n,s,nome]) => (
@@ -602,7 +602,7 @@ export default function Home() {
                   <div style={{ fontSize: 11, color: "#6b7280", textAlign: "left" }}>{n}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, lineHeight: 1.1 }}>{s}</div>
                   <div style={{ fontSize: 11, fontWeight: n === 3 ? 800 : 500 }}>{nome}</div>
-                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "3.0 atual" : `${n}.0`}</div>
+                  <div style={{ fontSize: 11, color: n === 3 ? "#047857" : "#9ca3af", fontWeight: 700 }}>{n === 3 ? "3.1 atual" : `${n}.0`}</div>
                 </div>
               ))}
             </div>
