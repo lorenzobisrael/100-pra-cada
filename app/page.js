@@ -952,7 +952,7 @@ export default function Home() {
                   <h3 style={{ margin: "2px 0" }}>{p.team}</h3>
                   <div>Técnico {p.coach} · {p.formation}</div>
                   <div style={{ fontSize: 24, fontWeight: 900, color: "#0b6b35" }}>{p.money} pila restantes</div>
-                  <Pitch p={p} /><div style={{ fontSize: 14, lineHeight: 1.55, marginTop: 10 }}>
+                  <Pitch p={state.phase === "choose" && state.choice && state.choice.playerId === p.id ? { ...p, squad: p.squad.filter((i) => i !== state.choice.idx) } : p} /><div style={{ fontSize: 14, lineHeight: 1.55, marginTop: 10 }}>
                     {["GOL", "DEF", "MEI", "ATA"].map((pos) => (
                       <div key={pos}><b>{pos}</b> ({countPos(p, pos)}/{FORM[p.formation][pos]}): {p.squad.filter((i) => PLAYERS[i].pos === pos).map((i) => PLAYERS[i].name).join(", ") || "vazio"}</div>
                     ))}
