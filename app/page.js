@@ -817,6 +817,13 @@ export default function Home() {
             </div>
             <p>Categoria da sala: <b>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
             {state.players.map((p) => <p key={p.id}>⚽ <b>{p.team}</b> — técnico {p.coach} · {p.formation}</p>)}
+            {isHostRef.current && state.code !== "SOLO" && (
+              <button style={{ ...btn, background: "#d93636", color: "#fff" }}
+                onClick={() => { channelRef.current?.send({ t: "host-leave" }); removeRoom(state.code);
+                  setTimeout(() => { setState(null); setMsg("Você fechou a sala."); refreshRooms(); }, 250); }}>
+                Fechar a sala
+              </button>
+            )}
             {isHostRef.current && (
               <button style={{ ...btn, background: "#159947", color: "#fff", opacity: state.players.length < 2 ? 0.4 : 1 }}
                 disabled={state.players.length < 2} onClick={() => hostStart(stateRef.current)}>
