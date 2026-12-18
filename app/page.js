@@ -856,7 +856,8 @@ export default function Home() {
                   <p>Clique na posição do campinho onde ele vai jogar. Se clicar na lateral esquerda (LE), ele fica na lateral esquerda; se clicar num zagueiro (ZAG), fica na zaga. Depois não muda durante a partida, só no mercado.</p>
                   {state.choice.playerId === myIdRef.current
                     ? (() => { const meP = state.players.find((x) => x.id === myIdRef.current);
-                        return meP ? <Pitch p={meP} clickablePos={PLAYERS[state.choice.idx].pos} onSlotClick={(slot, label) => choosePosition(slot, label)} /> : null; })()
+                        const semEle = meP ? { ...meP, squad: meP.squad.filter((i) => i !== state.choice.idx) } : null;
+                        return semEle ? <Pitch p={semEle} clickablePos={PLAYERS[state.choice.idx].pos} onSlotClick={(slot, label) => choosePosition(slot, label)} /> : null; })()
                     : <p>Esperando o técnico que comprou clicar na posição dele no campinho…</p>}
                 </>
               ) : state.phase === "market" ? (
