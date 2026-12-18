@@ -29,7 +29,7 @@ const POS_OPTIONS = { GOL: ["GOL"], DEF: ["ZAG", "LE", "LD"], MEI: ["MEI", "VOL"
 const maxBid = (p, pos) => (needs(p, pos) ? p.money - (teamSize(p) - p.squad.length - 1) : 0);
 const score = (p) => p.squad.reduce((s, i) => s + PLAYERS[i].ovr, 0);
 function simulate(players) {
-  const [a, b] = players; if (!b) return null;
+  const [a, b] = [...players].sort((x, y) => score(y) - score(x)); if (!b) return null;
   let seed = score(a) * 31 + score(b) * 17 + a.squad.length + 7;
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const avg = (p) => score(p) / Math.max(1, p.squad.length);
@@ -48,24 +48,54 @@ function simulate(players) {
 }
 
 
-function Pitch({ p }) {
+const SLOT_LABELS = {
+  GOL: { 1: ["GOL"] },
+  DEF: { 1: ["ZAG"], 2: ["ZAG", "ZAG"], 3: ["ZAG", "ZAG", "ZAG"], 4: ["LE", "ZAG", "ZAG", "LD"], 5: ["LE", "ZAG", "ZAG", "ZAG", "LD"] },
+  MEI: { 1: ["MEI"], 2: ["VOL", "MEI"], 3: ["ME", "MEI", "MD"], 4: ["ME", "VOL", "VOL", "MD"], 5: ["ME", "VOL", "MEI", "VOL", "MD"] },
+  ATA: { 1: ["ATA"], 2: ["ATA", "ATA"], 3: ["PE", "ATA", "PD"] },
+};
+const slotKey = (pos, k) => pos + ":" + k;
+function Pitch({ p, onSlotClick, clickablePos }) {
   const rows = ["ATA", "MEI", "DEF", "GOL"];
+  const placed = {};
+  const used = new Set();
+  rows.forEach((pos) => {
+    const labels = SLOT_LABELS[pos][FORM[p.formation][pos]] || [];
+    labels.forEach((label, k) => {
+      const idx = p.squad.find((i) => !used.has(i) && p.slots?.[i] === slotKey(pos, k));
+      if (idx !== undefined) { placed[slotKey(pos, k)] = idx; used.add(idx); }
+    });
+  });
+  rows.forEach((pos) => {
+    const labels = SLOT_LABELS[pos][FORM[p.formation][pos]] || [];
+    labels.forEach((label, k) => {
+      if (placed[slotKey(pos, k)] !== undefined) return;
+      const idx = p.squad.find((i) => !used.has(i) && PLAYERS[i].pos === pos && !(p.slots?.[i] || "").includes(":"));
+      if (idx !== undefined) { placed[slotKey(pos, k)] = idx; used.add(idx); }
+    });
+  });
   return (
     <div style={{ background: "linear-gradient(#159947,#0b6b35)", borderRadius: 14, padding: 12, color: "#fff", minHeight: 340, position: "relative", overflow: "hidden" }}>
       <div style={{ position: "absolute", inset: 10, border: "2px solid rgba(255,255,255,.55)", borderRadius: 10, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", left: "50%", top: 10, bottom: 10, width: 2, background: "rgba(255,255,255,.35)", transform: "rotate(90deg)", transformOrigin: "center", display: "none" }} />
-      {rows.map((pos) => (
+      <div style={{ position: "absolute", left: "12%", right: "12%", top: "50%", height: 2, background: "rgba(255,255,255,.35)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: "50%", top: "50%", width: 74, height: 74, border: "2px solid rgba(255,255,255,.35)", borderRadius: "50%", transform: "translate(-50%,-50%)", pointerEvents: "none" }} />
+      {rows.map((pos) => {
+        const labels = SLOT_LABELS[pos][FORM[p.formation][pos]] || [];
+        return (
         <div key={pos} style={{ display: "flex", justifyContent: "space-around", alignItems: "flex-start", minHeight: 78, position: "relative" }}>
-          {Array.from({ length: FORM[p.formation][pos] }).map((_, k) => {
-            const idx = p.squad.filter((i) => PLAYERS[i].pos === pos)[k];
+          {labels.map((label, k) => {
+            const idx = placed[slotKey(pos, k)];
             const pl = idx !== undefined ? PLAYERS[idx] : null;
+            const clickable = !pl && onSlotClick && clickablePos === pos;
             return (
-              <div key={k} style={{ textAlign: "center", width: 76 }}>
+              <div key={k} onClick={clickable ? () => onSlotClick(slotKey(pos, k), label) : undefined}
+                title={clickable ? "Colocar aqui: " + label : label}
+                style={{ textAlign: "center", width: 76, cursor: clickable ? "pointer" : "default" }}>
                 {pl ? <img src={pl.img} alt={pl.name} referrerPolicy="no-referrer" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover", background: "#fff", border: "3px solid #ffd400" }} />
-                    : <div style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(255,255,255,.25)", border: "2px dashed #fff", margin: "auto", lineHeight: "54px", fontWeight: 900 }}>{pos}</div>}
-                <div style={{ fontSize: 11, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.6)", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr}${p.slots?.[idx] ? " · " + p.slots[idx] : ""}` : pos}</div>
+                    : <div style={{ width: 54, height: 54, borderRadius: "50%", background: clickable ? "#ffd400" : "rgba(255,255,255,.25)", color: clickable ? "#111827" : "#fff", border: clickable ? "3px solid #fff" : "2px dashed #fff", margin: "auto", lineHeight: "54px", fontWeight: 900, boxShadow: clickable ? "0 0 0 4px rgba(255,212,0,.45)" : "none" }}>{label}</div>}
+                <div style={{ fontSize: 11, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.6)", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr} · ${label}` : clickable ? "clique: " + label : label}</div>
               </div>); })}
-        </div>))}
+        </div>); })}
     </div>); }
 
 export default function Home() {
@@ -96,6 +126,13 @@ export default function Home() {
   const [penScore, setPenScore] = useState([0, 0]);
   const [penRound, setPenRound] = useState(0);
   const [joinCode, setJoinCode] = useState("");
+  const [roomName, setRoomName] = useState("");
+  const [roomVisibility, setRoomVisibility] = useState("publica");
+  const [roomPassword, setRoomPassword] = useState("");
+  const [joinPassword, setJoinPassword] = useState("");
+  const [maxPlayers, setMaxPlayers] = useState(8);
+  const [publicRooms, setPublicRooms] = useState([]);
+  const [marketOppId, setMarketOppId] = useState(null);
   const [msg, setMsg] = useState("");
   const [screen, setScreen] = useState("landing");
   const [account, setAccount] = useState(null);
@@ -143,13 +180,42 @@ export default function Home() {
   const [, setTick] = useState(0);
   const peerRef = useRef(null);
   const connRef = useRef(null);
+  const connsRef = useRef([]);
+  const roomPasswordRef = useRef("");
   const isHostRef = useRef(false);
   const myIdRef = useRef(null);
   const stateRef = useRef(null);
   stateRef.current = state;
 
   const setup = () => ({ coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation });
-  const broadcast = (s) => { if (connRef.current?.open) connRef.current.send(s); };
+  const broadcast = (s) => { connsRef.current.forEach((c) => { if (c.open) c.send(s); }); };
+  const supa = () => { const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    return url && key ? { url, headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" } } : null; };
+  async function publishRoom(code, playersCount) {
+    const db = supa(); if (!db) return;
+    try { await fetch(db.url + "/rest/v1/salas", { method: "POST",
+      headers: { ...db.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ codigo: code, nome: roomName.trim() || ("Sala do " + (coach.trim() || "Técnico")), publica: roomVisibility === "publica",
+        jogadores: playersCount, max_jogadores: maxPlayers, categoria, atualizado_em: new Date().toISOString() }) }); } catch {}
+  }
+  async function removeRoom(code) {
+    const db = supa(); if (!db || !code || code === "SOLO") return;
+    try { await fetch(db.url + "/rest/v1/salas?codigo=eq." + encodeURIComponent(code), { method: "DELETE", headers: db.headers }); } catch {}
+  }
+  async function refreshRooms() {
+    const db = supa(); if (!db) { setMsg("Hub de salas ainda não está ligado."); return; }
+    try {
+      const since = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+      const r = await fetch(db.url + "/rest/v1/salas?select=*&atualizado_em=gte." + encodeURIComponent(since) + "&order=atualizado_em.desc&limit=30", { headers: db.headers });
+      if (r.ok) setPublicRooms(await r.json()); else setMsg("Não consegui carregar o hub de salas agora.");
+    } catch { setMsg("Não consegui carregar o hub de salas agora."); }
+  }
+  useEffect(() => { refreshRooms(); const t = setInterval(refreshRooms, 20000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const t = setInterval(() => { const s = stateRef.current;
+      if (isHostRef.current && s && s.phase === "lobby" && s.code && s.code !== "SOLO") publishRoom(s.code, s.players.length); }, 30000);
+    return () => clearInterval(t);
+  }, [roomName, roomVisibility, maxPlayers, categoria, coach]);
   const update = (s) => { setState({ ...s }); if (isHostRef.current) broadcast(s); };
 
   function nextPlayer(s) {
@@ -194,6 +260,7 @@ export default function Home() {
     if (active.every((p) => p.id === a.leader || a.passed.includes(p.id))) closeAuction(s);
   }
   function hostStart(s) {
+    removeRoom(s.code);
     s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
     s.phase = "starting"; s.startsAt = Date.now() + 5000; s.log = "O leilão já vai começar..."; update(s);
     setTimeout(() => { const cur = stateRef.current; if (!cur || cur.phase !== "starting") return; cur.phase = "auction"; cur.log = ""; nextPlayer(cur); update(cur); }, 5000);
@@ -226,9 +293,13 @@ export default function Home() {
   }, []);
 
   async function createRoom() {
+    if (roomVisibility === "privada" && roomPassword.trim().length < 3)
+      return setMsg("Sala privada precisa de uma senha com pelo menos 3 caracteres.");
+    setMsg("Criando a sala…");
     const { default: Peer } = await import("peerjs");
     const code = Array.from({ length: 5 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join("");
-    isHostRef.current = true; myIdRef.current = "host";
+    isHostRef.current = true; myIdRef.current = "host"; connsRef.current = [];
+    roomPasswordRef.current = roomVisibility === "privada" ? roomPassword.trim() : "";
     const peer = new Peer("cem-pra-cada-" + code, { config: { iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" },
@@ -237,32 +308,61 @@ export default function Home() {
         { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
       ] } });
     peerRef.current = peer;
-    peer.on("open", () => setState({ phase: "lobby", code, players: [{ id: "host", ...setup(), money: 100, squad: [] }], categoria, queue: [], auction: null, log: "" }));
+    peer.on("open", () => {
+      setMsg("");
+      setState({ phase: "lobby", code, roomName: roomName.trim() || ("Sala do " + (coach.trim() || "Técnico")),
+        publica: roomVisibility === "publica", maxPlayers,
+        players: [{ id: "host", ...setup(), money: 100, squad: [] }], categoria, queue: [], auction: null, log: "", chat: [] });
+      publishRoom(code, 1);
+    });
     peer.on("connection", (c) => {
-      connRef.current = c;
+      connsRef.current = [...connsRef.current.filter((x) => x !== c), c];
+      let guestId = null;
       c.on("data", (d) => {
         const s = stateRef.current; if (!s) return;
-        if (d.t === "join" && !s.players.find((p) => p.id === d.id))
-          s.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
+        if (d.t === "join") {
+          if (s.phase !== "lobby") { c.send({ t: "reject", reason: "Essa sala já começou o leilão. Peça para criarem outra sala." }); setTimeout(() => c.close(), 300); return; }
+          if (roomPasswordRef.current && String(d.password || "") !== roomPasswordRef.current) {
+            c.send({ t: "reject", reason: "Senha da sala errada. Confira a senha e tente entrar de novo." }); setTimeout(() => c.close(), 300); return; }
+          if (!s.players.find((p) => p.id === d.id) && s.players.length >= (s.maxPlayers || 8)) {
+            c.send({ t: "reject", reason: "Essa sala já está cheia (" + (s.maxPlayers || 8) + " técnicos)." }); setTimeout(() => c.close(), 300); return; }
+          guestId = d.id;
+          if (!s.players.find((p) => p.id === d.id))
+            s.players.push({ id: d.id, coach: d.coach, team: d.team, formation: d.formation, money: 100, squad: [] });
+          publishRoom(s.code, s.players.length);
+        }
         if (d.t === "bid") applyBid(s, d.id, d.amount);
         if (d.t === "chat") s.chat = [...(s.chat || []), { from: d.from, text: String(d.text).slice(0, 120) }].slice(-30);
         if (d.t === "pass") applyPass(s, d.id);
         if (d.t === "choose" && s.choice && s.choice.playerId === d.id) {
-          const p = s.players.find((x) => x.id === d.id); p.slots = p.slots || {}; p.slots[s.choice.idx] = d.label;
+          const p = s.players.find((x) => x.id === d.id); p.slots = p.slots || {}; p.slots[s.choice.idx] = d.slot || d.label;
           s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${d.label} no ${p.team}.`; s.choice = null; s.phase = "auction";
           if (s.players.every((x) => x.squad.length >= teamSize(x))) s.phase = "market"; else nextPlayer(s);
         }
+        if (d.t === "final") { s.phase = "end"; }
+        if (d.t === "market") { s.log = d.log || s.log; if (d.players) s.players = d.players; }
         update(s);
       });
+      c.on("close", () => {
+        connsRef.current = connsRef.current.filter((x) => x !== c);
+        const s = stateRef.current;
+        if (s && guestId && s.phase === "lobby") {
+          s.players = s.players.filter((p) => p.id !== guestId);
+          publishRoom(s.code, s.players.length); update(s);
+        }
+      });
     });
-    peer.on("error", (e) => setMsg(e.type === "unavailable-id" ? "Esse código já está em uso, toca em Criar sala de novo para gerar outro." : "Deu erro de conexão. Tenta criar a sala de novo."));
+    peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
+    peer.on("error", (e) => setMsg(e.type === "unavailable-id" ? "Esse código já está em uso, toca em Criar sala de novo para gerar outro." : "Deu erro de conexão ao criar a sala. Tenta criar de novo."));
   }
-  async function joinRoom() {
-    const code = joinCode.trim().toUpperCase();
-    if (code.length < 5) return setMsg("Digite o código de 5 letras.");
+  async function joinRoom(codeArg, passwordArg) {
+    const code = String(codeArg || joinCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length < 5) return setMsg("Digite o código de 5 letras da sala.");
+    const password = passwordArg !== undefined ? passwordArg : joinPassword.trim();
+    setMsg("Conectando na sala " + code + "…");
     const { default: Peer } = await import("peerjs");
     isHostRef.current = false;
-    myIdRef.current = "guest-" + Math.random().toString(36).slice(2, 7);
+    myIdRef.current = "guest-" + Math.random().toString(36).slice(2, 9);
     const peer = new Peer({ config: { iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" },
@@ -271,20 +371,40 @@ export default function Home() {
         { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
       ] } });
     peerRef.current = peer;
-    let tries = 0;
+    let tries = 0, settled = false;
+    const fail = (text) => { if (!settled) { settled = true; setMsg(text); } };
     const tryConnect = () => {
+      if (settled) return;
       tries++;
-      setMsg(tries > 1 ? "Tentando de novo… (" + tries + "/4)" : "Conectando na sala…");
+      setMsg(tries > 1 ? "Tentando entrar de novo… (" + tries + "/4)" : "Conectando na sala " + code + "…");
       const c = peer.connect("cem-pra-cada-" + code, { reliable: true });
       connRef.current = c;
-      c.on("open", () => { setMsg(""); c.send({ t: "join", id: myIdRef.current, ...setup() }); });
-      c.on("data", (d) => setState(d));
-      c.on("error", () => { if (tries < 4) setTimeout(tryConnect, 1500); });
+      const timer = setTimeout(() => {
+        if (settled || stateRef.current) return;
+        try { c.close(); } catch {}
+        if (tries < 4) tryConnect();
+        else fail("Não consegui entrar na sala " + code + ": a conexão não respondeu. Confira o código, peça para quem criou deixar a tela da sala aberta (sem atualizar a página nem fechar o navegador) e toque em Entrar de novo. Se a sala for privada, confira também a senha.");
+      }, 12000);
+      c.on("open", () => { c.send({ t: "join", id: myIdRef.current, password, ...setup() }); });
+      c.on("data", (d) => {
+        if (d && d.t === "reject") { clearTimeout(timer); fail(d.reason || "Não consegui entrar nessa sala."); try { c.close(); } catch {} return; }
+        clearTimeout(timer); settled = true; setMsg(""); setState(d);
+      });
+      c.on("error", () => {
+        clearTimeout(timer);
+        if (!settled && tries < 4) setTimeout(tryConnect, 1500);
+        else fail("Não consegui entrar na sala " + code + ". Confira o código e a senha, e peça para quem criou deixar a tela da sala aberta. Depois toque em Entrar de novo.");
+      });
+      c.on("close", () => {
+        if (!settled && !stateRef.current && tries >= 4)
+          fail("A conexão com a sala " + code + " caiu antes de entrar. Toque em Entrar de novo.");
+      });
     };
     peer.on("open", tryConnect);
+    peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
     peer.on("error", (e) => {
-      if (e.type === "peer-unavailable" && tries < 4) { setTimeout(tryConnect, 1500); return; }
-      setMsg("Não achei essa sala. Confira o código e peça para quem criou a sala deixar a tela da sala aberta, sem atualizar a página. Depois toque em Entrar de novo.");
+      if (e.type === "peer-unavailable" && tries < 4 && !settled) { setTimeout(tryConnect, 1500); return; }
+      fail("Não achei a sala " + code + ". Confira o código e peça para quem criou a sala deixar a tela da sala aberta, sem atualizar a página. Depois toque em Entrar de novo.");
     });
   }
   function solo() {
@@ -304,7 +424,7 @@ export default function Home() {
   function proposeMarket() {
     const s = stateRef.current; if (!s || marketTarget === null || marketSwap === null) return;
     const meP = s.players.find((p) => p.id === myIdRef.current);
-    const opp = s.players.find((p) => p.id !== myIdRef.current);
+    const opp = s.players.find((p) => p.id === marketOppId) || s.players.find((p) => p.id !== myIdRef.current);
     if (!meP || !opp) return;
     const target = PLAYERS[marketTarget], swap = PLAYERS[marketSwap];
     const money = Math.max(0, Math.min(meP.money, Number(marketMoney) || 0));
@@ -326,17 +446,18 @@ export default function Home() {
     if (isHostRef.current) { const s = stateRef.current; s.chat = [...(s.chat || []), { from: coach || "Técnico", text }].slice(-30); update(s); }
     else connRef.current?.send({ t: "chat", from: coach || "Técnico", text });
   }
-  function goFinal() { const s = stateRef.current; if (!s) return; s.phase = "end"; update(s); }
-  function choosePosition(label) {
+  function goFinal() { const s = stateRef.current; if (!s) return;
+    if (isHostRef.current) { s.phase = "end"; update(s); } else connRef.current?.send({ t: "final" }); }
+  function choosePosition(slot, label) {
     const s = stateRef.current; if (!s || !s.choice) return;
     if (isHostRef.current) {
       const p = s.players.find((x) => x.id === s.choice.playerId);
-      p.slots = p.slots || {}; p.slots[s.choice.idx] = label;
+      p.slots = p.slots || {}; p.slots[s.choice.idx] = slot;
       s.log = `${PLAYERS[s.choice.idx].name} vai jogar de ${label} no ${p.team}.`;
       s.choice = null; s.phase = "auction";
       if (s.players.every((x) => x.squad.length >= teamSize(x))) s.phase = "market"; else nextPlayer(s);
       update(s);
-    } else connRef.current?.send({ t: "choose", id: myIdRef.current, label });
+    } else connRef.current?.send({ t: "choose", id: myIdRef.current, slot, label });
   }
   function pass() {
     const s = stateRef.current;
@@ -486,6 +607,7 @@ export default function Home() {
               ))}
             </div>
             <ul style={{ lineHeight: 1.8 }}>
+              <li><b>3.1 “Lítio” — Salas de verdade:</b> até 8 técnicos na mesma sala, hub de salas públicas e privadas com nome e senha, erro claro quando não consegue entrar, e posição escolhida clicando no campinho (LE, ZAG, LD e o resto), salva exatamente onde você clicou.</li>
               <li><b>3.0 “Lítio” — Mascote e logo oficial:</b> cabra GOAT camisa 100 como logo, nota de 100 pila no hero, cards de categoria coloridos e contagem antes do leilão.</li>
               <li><b>2.1 “Hélio” — Correções:</b> pesquisa do catálogo e contagem de 5 segundos antes do leilão começar.</li>
               <li><b>2.0 “Hélio” — Visual, música e auditoria:</b> site mais bonito, cartas que seguem o mouse, busca que entende sem acento e com erro de digitação, rodapé completo e música oficial Cem Pila no Bolso.</li>
@@ -495,7 +617,7 @@ export default function Home() {
             </ul>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.9 }}>
-            <p>Leilão dos 100 · versão 3.0 “Lítio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p>Leilão dos 100 · versão 3.1 “Lítio” — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p>
               <a href="/termos" style={{ color: "#047857", fontWeight: 600 }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#047857", fontWeight: 600 }}>Política de Privacidade</a>{" · "}<a href="mailto:contato@leilao-dos-100.vercel.app" style={{ color: "#047857", fontWeight: 600 }}>Contato</a>
@@ -553,17 +675,47 @@ export default function Home() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
               <div>
                 <h3>Criar sala</h3>
-                <p>Você cria, manda o código para seu primo e ele entra da casa dele.</p>
+                <p>Você cria a sala, ela aparece no hub para todo mundo ver, e também dá para entrar pelo código.</p>
+                <label><b>Nome da sala</b></label>
+                <input style={input} maxLength={40} value={roomName} onChange={(e) => setRoomName(e.target.value)} placeholder="Ex.: Sala do Lorenzo" />
+                <label><b>Tipo da sala</b></label>
+                <select style={input} value={roomVisibility} onChange={(e) => setRoomVisibility(e.target.value)}>
+                  <option value="publica">Pública — qualquer um entra pelo hub</option>
+                  <option value="privada">Privada — só entra com senha</option>
+                </select>
+                {roomVisibility === "privada" && (<>
+                  <label><b>Senha da sala</b></label>
+                  <input style={input} maxLength={30} value={roomPassword} onChange={(e) => setRoomPassword(e.target.value)} placeholder="Senha para entrar" />
+                </>)}
+                <label><b>Quantos técnicos cabem</b></label>
+                <select style={input} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
+                  {[2,3,4,5,6,7,8].map((n) => <option key={n} value={n}>{n} técnicos</option>)}
+                </select>
                 <button style={{ ...btn, background: "#159947", color: "#fff" }} onClick={createRoom}>Criar sala</button>
                 <button style={btn} onClick={solo}>Jogar contra o computador</button>
               </div>
               <div>
                 <h3>Entrar numa sala</h3>
+                <label><b>Código da sala</b></label>
                 <input style={{ ...input, textTransform: "uppercase" }} maxLength={5} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="ABCDE" />
-                <button style={{ ...btn, background: "#14231a", color: "#fff" }} onClick={joinRoom}>Entrar</button>
+                <label><b>Senha (só se a sala for privada)</b></label>
+                <input style={input} maxLength={30} value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="Senha da sala privada" />
+                <button style={{ ...btn, background: "#14231a", color: "#fff" }} onClick={() => joinRoom()}>Entrar pelo código</button>
               </div>
             </div>
             <p><b>{msg}</b></p>
+            <div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 14, margin: "14px 0" }}>
+              <h3 style={{ marginTop: 0 }}>Hub de salas</h3>
+              <p>Salas abertas agora. Sala pública entra direto; sala privada pede a senha aqui em cima.</p>
+              <button style={btn} onClick={refreshRooms}>Atualizar salas</button>
+              {publicRooms.length === 0 ? <p>Nenhuma sala aberta agora. Crie a sua e ela aparece aqui.</p> :
+                publicRooms.map((r) => (
+                  <div key={r.codigo} style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #e5e7eb", padding: "10px 0" }}>
+                    <div><b>{r.nome}</b><br /><span>{r.publica ? "Pública" : "Privada 🔒"} · {r.jogadores}/{r.max_jogadores} técnicos · {CATEGORY_NAMES[r.categoria] || r.categoria}</span></div>
+                    <button style={{ ...btn, background: "#159947", color: "#fff" }} disabled={r.jogadores >= r.max_jogadores}
+                      onClick={() => joinRoom(r.codigo, joinPassword.trim())}>{r.jogadores >= r.max_jogadores ? "Sala cheia" : "Entrar"}</button>
+                  </div>))}
+            </div>
             <p><b>Como joga:</b> cada técnico começa com <b>100 pila</b>. O mesmo jogador aparece para todo mundo, em ordem aleatória, rola o leilão e quem der o maior lance leva. Jogador vendido não aparece para outro time. Complete 11 jogadores na sua formação.</p>
           </section>
         )}
@@ -571,9 +723,9 @@ export default function Home() {
         {state?.phase === "starting" && (<section style={{ ...card, textAlign: "center", padding: 40 }}><h2>O leilão já vai começar...</h2><p>Todo mundo carregando. Prepare os 100 pila.</p><div style={{ fontSize: 64, fontWeight: 900 }}>{Math.max(0, Math.ceil(((state.startsAt || Date.now()) - Date.now()) / 1000))}</div></section>)}
         {state?.phase === "lobby" && (
           <section style={card}>
-            <h2>Sala</h2>
+            <h2>{state.roomName || "Sala"}</h2>
             <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35" }}>{state.code}</div>
-            <p>Manda esse código para quem vai jogar com você.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b><div style={{ height: 10 }} />
+            <p>{state.code === "SOLO" ? "Partida contra o computador." : (state.publica === false ? "Sala privada 🔒 — aparece no hub e só entra com a senha, ou pelo código com a senha." : "Sala pública — aparece no hub para qualquer um entrar, ou pelo código.")} Técnicos na sala: <b>{state.players.length}/{state.maxPlayers || 8}</b>. Deixe esta tela aberta para os outros conseguirem entrar.</p><div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0", textAlign: "left" }}><b>Configurações da sala</b><div style={{ height: 10 }} />
             <label><b>Categoria do leilão</b></label>
             <select style={input} value={categoria} onChange={(e) => { setCategoria(e.target.value); if (stateRef.current) { stateRef.current.categoria = e.target.value; update(stateRef.current); } setTimeFavorito(TEAMS_BY_CATEGORY[e.target.value][0]); setTeam(TEAMS_BY_CATEGORY[e.target.value][0]); }}>
               <option value="brasileirao">Brasileirão (jogadores que atuam no Brasil)</option>
@@ -635,7 +787,7 @@ export default function Home() {
               <input style={{ ...input, maxWidth: 420 }} maxLength={120} value={chatText} onChange={(e) => setChatText(e.target.value)} placeholder="Mensagem (até 120 caracteres)" />
               <button style={btn} onClick={sendChat}>Enviar</button>
             </div>
-            <p>{state.players.length < 2 ? "Esperando o outro técnico entrar com o código…" : "Todo mundo entrou! Pode começar."}</p>
+            <p>{state.players.length < 2 ? "Esperando os outros técnicos entrarem pelo hub ou pelo código…" : state.players.length + " técnicos na sala. Pode começar quando todo mundo tiver entrado."}</p>
           </section>
         )}
 
@@ -645,19 +797,23 @@ export default function Home() {
               {state.phase === "choose" && state.choice ? (
                 <>
                   <h2>Onde {PLAYERS[state.choice.idx].name} vai jogar?</h2>
-                  <p>Escolha a posição dele antes de entrar no time. Depois não muda durante a partida, só no mercado.</p>
+                  <p>Clique na posição do campinho onde ele vai jogar. Se clicar na lateral esquerda (LE), ele fica na lateral esquerda; se clicar num zagueiro (ZAG), fica na zaga. Depois não muda durante a partida, só no mercado.</p>
                   {state.choice.playerId === myIdRef.current
-                    ? POS_OPTIONS[PLAYERS[state.choice.idx].pos].map((label) => (
-                        <button key={label} style={{ ...btn, background: "#159947", color: "#fff", fontSize: 20 }} onClick={() => choosePosition(label)}>{label}</button>))
-                    : <p>Esperando o outro técnico escolher a posição…</p>}
+                    ? (() => { const meP = state.players.find((x) => x.id === myIdRef.current);
+                        return meP ? <Pitch p={meP} clickablePos={PLAYERS[state.choice.idx].pos} onSlotClick={(slot, label) => choosePosition(slot, label)} /> : null; })()
+                    : <p>Esperando o técnico que comprou clicar na posição dele no campinho…</p>}
                 </>
               ) : state.phase === "market" ? (
                 <>
                   <h2>Mercado de trocas</h2>
                   <p>{state.log}</p>
                   <p>Antes da final, você pode tentar comprar um jogador do time oponente: escolha quem você quer, quem vai no lugar e quantos pila coloca na troca.</p>
-                  {(() => { const opp = state.players.find((p) => p.id !== myIdRef.current); const meP = state.players.find((p) => p.id === myIdRef.current);
+                  {(() => { const opp = state.players.find((p) => p.id === marketOppId) || state.players.find((p) => p.id !== myIdRef.current); const meP = state.players.find((p) => p.id === myIdRef.current);
                     return (<>
+                      <label><b>Trocar com qual técnico?</b></label>
+                      <select style={{ ...input, maxWidth: 360 }} value={opp?.id || ""} onChange={(e) => { setMarketOppId(e.target.value); setMarketTarget(null); }}>
+                        {state.players.filter((p) => p.id !== myIdRef.current).map((p) => <option key={p.id} value={p.id}>{p.team} — técnico {p.coach}</option>)}
+                      </select>
                       <h3>Jogadores do {opp?.team}</h3>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{opp?.squad.map((i) => (
                         <button key={i} onClick={() => setMarketTarget(i)} style={{ ...btn, background: marketTarget === i ? "#159947" : "#e5e7eb", color: marketTarget === i ? "#fff" : "#111827" }}>{PLAYERS[i].name} {PLAYERS[i].pos} {PLAYERS[i].ovr}</button>))}</div>
