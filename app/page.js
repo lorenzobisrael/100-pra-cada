@@ -307,6 +307,9 @@ export default function Home() {
   }
   function hostStart(s) {
     removeRoom(s.code);
+    const leader = s.players.find((x) => x.id === "host") || s.players[0];
+    const size = leader ? teamSize(leader) : 11;
+    s.players.forEach((x) => { if (teamSize(x) !== size) x.formation = size === 5 ? "2-1-1 (time de 5)" : "4-3-3"; });
     s.queue = shuffle(PLAYERS.map((p, i) => i).filter((i) => (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao")));
     s.phase = "starting"; s.startsAt = Date.now() + 5000; s.log = "O leilão já vai começar..."; update(s);
     setTimeout(() => { const cur = stateRef.current; if (!cur || cur.phase !== "starting") return; cur.phase = "auction"; cur.log = ""; nextPlayer(cur); update(cur); }, 5000);
