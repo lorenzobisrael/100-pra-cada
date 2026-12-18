@@ -300,6 +300,27 @@ export default function Home() {
         return;
       }
     }
+    // acabaram os 40 e algum time não fechou: completa com jogadores aleatórios da categoria, de graça
+    const used = new Set(s.players.flatMap((x) => x.squad));
+    let filled = 0;
+    s.players.forEach((p) => {
+      ["GOL", "DEF", "MEI", "ATA"].forEach((pos) => {
+        while (needs(p, pos)) {
+          const opts = shuffle(PLAYERS.map((pl, i) => i).filter((i) =>
+            (PLAYERS[i].pool || "brasileirao") === (s.categoria || "brasileirao") &&
+            PLAYERS[i].pos === pos && !used.has(i)));
+          if (!opts.length) return;
+          const idx = opts[0]; used.add(idx); p.squad.push(idx); filled++;
+          const labels = POS_OPTIONS[pos];
+          const taken = new Set(Object.values(p.slots || {}));
+          const label = labels.find((l) => !taken.has(l)) || labels[0];
+          const slotIdx = labels.indexOf(label);
+          p.slots = { ...(p.slots || {}), [idx]: pos + ":" + slotIdx };
+          p.slotLabels = { ...(p.slotLabels || {}), [idx]: label };
+        }
+      });
+    });
+    if (filled) s.log = "Acabaram os 40 do leilão: os times que não fecharam foram completados com jogadores aleatórios da categoria.";
     s.phase = "market";
   }
   function closeAuction(s) {
