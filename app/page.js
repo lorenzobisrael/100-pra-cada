@@ -319,6 +319,7 @@ export default function Home() {
     const a = s.auction; if (!a) return;
     const p = s.players.find((x) => x.id === id), pl = PLAYERS[a.idx];
     if (!p || a.leader === id || amount <= a.bid || amount > maxBid(p, pl.pos)) return;
+    if (p.squad.length >= teamSize(p) || !needs(p, pl.pos)) return;
     a.bid = amount; a.leader = id; a.passed = a.passed.filter((x) => x !== id);
     a.ends = Math.max(a.ends, Date.now() + 3000);
     s.log = `${p.team} deu ${amount} pila em ${pl.name}!`;
@@ -686,7 +687,7 @@ export default function Home() {
   const pl = a ? PLAYERS[a.idx] : null;
   const secs = a ? Math.max(0, Math.ceil((a.ends - Date.now()) / 1000)) : 0;
   const leader = a ? state.players.find((p) => p.id === a.leader) : null;
-  const canBid = me && pl && needs(me, pl.pos) && a.leader !== myIdRef.current && maxBid(me, pl.pos) > a.bid;
+  const canBid = me && pl && me.squad.length < teamSize(me) && needs(me, pl.pos) && a.leader !== myIdRef.current && maxBid(me, pl.pos) > a.bid;
 
   return (
     <div>
@@ -935,7 +936,9 @@ export default function Home() {
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(10)}>+10</button>
                       <button style={{ ...btn, background: "#d93636", color: "#fff" }} onClick={pass}>Passar</button>
                     </div>
-                    {me && !needs(me, pl.pos) && <p>Seu time já fechou a posição {pl.pos} na formação {me.formation}.</p>}
+                    {me && me.squad.length >= teamSize(me)
+                        ? <p><b>Seu time já está completo: todas as posições ocupadas. Você não pode comprar mais jogadores, só assistir e passar.</b></p>
+                        : me && !needs(me, pl.pos) && <p><b>As posições de {pl.pos} do seu time já estão todas ocupadas. Você não pode comprar jogadores dessa posição.</b></p>}
                   </div>
                 </div>
               ) : (
