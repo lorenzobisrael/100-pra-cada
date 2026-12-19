@@ -140,7 +140,7 @@ export default function Home() {
   const [whatsapp, setWhatsapp] = useState("");
   const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
-    if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
+    if (a) { setAccount(a); setCoach(a.google && a.coach && a.coach === a.googleName ? "" : (a.coach || "")); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) return;
@@ -163,17 +163,18 @@ export default function Home() {
         const identity = (u.identities || []).find((i) => i.provider === "google")?.identity_data || {};
         const name = meta.full_name || meta.name || identity.full_name || identity.name || (u.email || "").split("@")[0] || "Técnico";
         const avatar = meta.avatar_url || meta.picture || identity.avatar_url || identity.picture || saved?.avatar || "";
-        const a = { coach: saved?.coach || name, team: saved?.team || "Meu Time", formation: saved?.formation || "4-3-3",
+        const chosenCoach = saved?.coach && saved.coach !== saved.googleName && saved.coach !== name ? saved.coach : "";
+        const a = { coach: chosenCoach, team: saved?.team || "Meu Time", formation: saved?.formation || "4-3-3",
           whatsapp: saved?.whatsapp || "", whatsappOk: !!saved?.whatsappOk, google: true,
           googleName: name, email: u.email || saved?.email || "", avatar };
         localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
         setCoach(a.coach); setTeam(a.team); setFormation(a.formation);
-        if (fromHash) setMsg("Você entrou com Google, " + a.coach + ". Conta conectada: agora já pode criar sala.");
+        if (fromHash) setMsg(a.coach ? "Conta Google conectada. Agora já pode criar sala." : "Conta Google conectada. Escolha seu nome de técnico aqui embaixo para jogar — o nome da conta Google não aparece no jogo.");
       }).catch(() => {}); }, []);
-  async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
+  async function saveAccount() { if (!coach.trim()) { setMsg("Escolha seu nome de técnico aqui em cima antes de salvar. É esse nome que aparece no jogo, não o da conta Google."); return; } const zap = whatsapp.replace(/\D/g, "");
     if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
     if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
-    const a = { ...(account || {}), coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
+    const a = { ...(account || {}), coach: coach.trim(), team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
     localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (url && key) { try {
@@ -261,6 +262,7 @@ export default function Home() {
   }, [state, msg]);
 
   const setup = () => ({ coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation });
+  const needCoachName = () => { if (coach.trim()) return false; setMsg("Escolha seu nome de técnico aqui em cima antes de jogar. É esse nome que aparece na sala, não o da conta Google."); return true; };
   const broadcast = (s) => { if (channelRef.current) channelRef.current.send({ t: "state", state: s }); };
   const supa = () => { const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     return url && key ? { url, headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" } } : null; };
@@ -472,6 +474,7 @@ export default function Home() {
   }, []);
 
   async function createRoom() {
+    if (needCoachName()) return;
     if (!account) return setMsg("Para criar uma sala, você precisa criar uma conta ou entrar com Google aqui em cima. Sem conta, você ainda pode entrar numa sala existente ou jogar contra o computador.");
     if (roomVisibility === "privada" && roomPassword.trim().length < 3)
       return setMsg("Sala privada precisa de uma senha com pelo menos 3 caracteres.");
@@ -532,6 +535,7 @@ export default function Home() {
     setTimeout(() => { if (!stateRef.current) setMsg("Não consegui criar a sala: a conexão não respondeu. Tenta criar de novo."); }, 10000);
   }
   async function joinRoom(codeArg, passwordArg) {
+    if (needCoachName()) return;
     const code = String(codeArg || joinCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length < 5) return setMsg("Digite o código de 5 letras da sala.");
     const password = passwordArg !== undefined ? passwordArg : joinPassword.trim();
@@ -596,6 +600,7 @@ export default function Home() {
     }, 16000);
   }
   function solo() {
+    if (needCoachName()) return;
     spectatingRef.current = false; setSpectating(false);
     isHostRef.current = true; myIdRef.current = "host";
     const s = { phase: "lobby", code: "SOLO", players: [
@@ -703,7 +708,7 @@ export default function Home() {
   const canBid = me && pl && me.squad.length < teamSize(me) && needs(me, pl.pos) && a.leader !== myIdRef.current && maxBid(me, pl.pos) > a.bid;
 
   if (screen === "landing" && !state) {
-    const stars = ["Pelé", "Neymar", "Arrascaeta", "Memphis Depay", "Pedro"]
+    const stars = ["Pelé", "Neymar", "Giorgian de Arrascaeta", "Memphis Depay", "Pedro"]
       .map((n) => PLAYERS.find((p) => p.name === n)).filter(Boolean);
     return (
       <div style={{ minHeight: "100vh", background: "#ffffff", color: "#09090b", fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" }}>
@@ -842,11 +847,11 @@ export default function Home() {
           <section style={card}>
             <h2 style={{ marginTop: 0, fontSize: 18, fontWeight: 700 }}>Montar seu time</h2>
             <label style={{ display: "block", marginBottom: 4, fontWeight: 600, fontSize: 14 }}><b>Nome do técnico</b></label>
-            <input style={input} value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Ex.: Lorenzo" />
+            <input style={input} value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Escolha como você aparece no jogo" />
             <label style={{ display: "block", margin: "14px 0 4px", fontWeight: 600, fontSize: 14 }}><b>Nome do time</b></label>
             <input style={input} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Elizabeth FC" />
             <div style={{ margin: "14px 0", padding: 16, background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: 12 }}>
-              {account ? <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 10 }}>{account.avatar ? <img src={account.avatar} alt={"Foto da conta de " + (account.googleName || account.coach)} referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "1px solid #e4e4e7" }} /> : null}<span><b>{account.google ? "Conta Google conectada" : "Conta conectada"}</b><br />Logado como <b>{account.googleName || account.coach}</b> · {account.team} · {account.formation}</span></p>
+              {account ? <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 10 }}>{account.avatar ? <img src={account.avatar} alt={"Foto da conta de " + (account.googleName || account.coach)} referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "1px solid #e4e4e7" }} /> : null}<span><b>{account.google ? "Conta Google conectada" : "Conta conectada"}</b><br />{account.coach ? <>Técnico: <b>{account.coach}</b> · {account.team} · {account.formation}</> : "Falta escolher seu nome de técnico aqui em cima — o nome da conta Google não aparece no jogo."}</span></p>
                : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
               <label style={{ display: "block", margin: "10px 0 4px", fontWeight: 600, fontSize: 14 }}><b>WhatsApp (opcional)</b></label>
               <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 51 99999-9999" inputMode="tel" autoComplete="tel" />
@@ -854,7 +859,7 @@ export default function Home() {
                 <input type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} style={{ marginTop: 3 }} />
                 <span style={{ color: "#09090b" }}>Autorizo o Leilão dos 100 a me chamar neste WhatsApp sobre novidades do jogo. Posso pedir para parar quando quiser.</span>
               </label>
-              <button style={{ ...ui.btnGhost, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...ui.btnPrimary }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
+              {!account && <button style={{ ...ui.btnGhost, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={loginGoogle}>Entrar com Google</button>}<button style={{ ...ui.btnPrimary }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
               {account && <button style={{ ...ui.btnSecondary }} onClick={logoutAccount}>Sair da conta</button>}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
