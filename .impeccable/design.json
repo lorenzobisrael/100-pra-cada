@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T00:00:00Z",
+  "title": "Design System: Leilão dos 100",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Azeite Petroleum",
+        "canonical": "#14231a",
+        "tonalRamp": ["#0a1510", "#14231a", "#1e3327", "#284333", "#335440", "#3d644d", "#48755a", "#558567"]
+      },
+      "primary-hover": {
+        "role": "primary-hover",
+        "displayName": "Azeite Escuro",
+        "canonical": "#0b6b35",
+        "tonalRamp": ["#063e1d", "#0b6b35", "#11874c", "#18a463", "#1ec07a", "#25dd91", "#2bffa8", "#33ffbf"]
+      },
+      "neutral-text": {
+        "role": "neutral-text",
+        "displayName": "Tinta",
+        "canonical": "#09090b",
+        "tonalRamp": ["#09090b", "#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8"]
+      },
+      "neutral-muted": {
+        "role": "neutral-muted",
+        "displayName": "Grafite",
+        "canonical": "#71717a",
+        "tonalRamp": ["#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5", "#ffffff"]
+      },
+      "neutral-border": {
+        "role": "neutral-border",
+        "displayName": "Aresta",
+        "canonical": "#e4e4e7",
+        "tonalRamp": ["#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5", "#ffffff", "#ffffff"]
+      },
+      "neutral-bg-soft": {
+        "role": "neutral-bg-soft",
+        "displayName": "Papel Claro",
+        "canonical": "#fafafa",
+        "tonalRamp": ["#1f1f23", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#f4f4f5", "#fafafa"]
+      },
+      "neutral-bg-selected": {
+        "role": "neutral-bg-selected",
+        "displayName": "Papel Marcado",
+        "canonical": "#f4f4f5",
+        "tonalRamp": ["#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5"]
+      },
+      "destructive": {
+        "role": "destructive",
+        "displayName": "Alerta",
+        "canonical": "#d93636",
+        "tonalRamp": ["#7a1f1f", "#b32d2d", "#d93636", "#e04a4a", "#e75e5e", "#ee7171", "#f48585", "#fb9999"]
+      },
+      "code": {
+        "role": "code",
+        "displayName": "Verde Código",
+        "canonical": "#0b6b35",
+        "tonalRamp": ["#063e1d", "#0b6b35", "#11874c", "#18a463", "#1ec07a", "#25dd91", "#2bffa8", "#33ffbf"]
+      },
+      "input-outline": {
+        "role": "input-outline",
+        "displayName": "Contorno Input",
+        "canonical": "#a1a1aa",
+        "tonalRamp": ["#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5", "#ffffff", "#ffffff"]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Parágrafos e descrições gerais."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Manchete da landing e títulos grandes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulos de formulário e h3 de card."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Código da sala e valores numéricos de destaque."
+      }
+    },
+    "shadows": [
+      { "name": "ambient-low", "value": "0 1px 2px rgba(0,0,0,.05)", "purpose": "Sombra ambiente mínima de card, sugere papel sobre mesa sem elevar." },
+      { "name": "ambient-low-button", "value": "0 1px 2px rgba(0,0,0,.06)", "purpose": "Sombra ambiente mínima de botão btn e btnGhost." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Ease padrão para transições de hover e estados." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "CTA principal de ação (Jogar agora, Criar conta, Dar lance, Aceitar troca). Fundo #14231a, texto branco, hover #0b6b35.",
+      "html": "<button class=\"ds-btn-primary\">Jogar agora</button>",
+      "css": ".ds-btn-primary { background: #14231a; color: #fafafa; border: 1px solid #14231a; border-radius: 8px; padding: 10px 18px; font-weight: 600; font-size: 15px; cursor: pointer; } .ds-btn-primary:hover { background: #0b6b35; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação secundária (Entrar com Google, Sair, Atualizar salas). Fundo branco, texto #09090b, borda #e4e4e7.",
+      "html": "<button class=\"ds-btn-secondary\">Entrar com Google</button>",
+      "css": ".ds-btn-secondary { background: #ffffff; color: #09090b; border: 1px solid #e4e4e7; border-radius: 8px; padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Ação destrutiva (Fechar a sala, Recusar, Passar). Fundo #d93636, texto branco.",
+      "html": "<button class=\"ds-btn-destructive\">Fechar a sala</button>",
+      "css": ".ds-btn-destructive { background: #d93636; color: #fff; border: 1px solid #d93636; border-radius: 8px; padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ação fantasma / de baixo destaque. Fundo branco, texto #09090b, borda #e4e4e7.",
+      "html": "<button class=\"ds-btn-ghost\">Jogar contra o computador</button>",
+      "css": ".ds-btn-ghost { background: #ffffff; color: #09090b; border: 1px solid #e4e4e7; border-radius: 8px; padding: 11px 18px; font-weight: 600; font-size: 15px; cursor: pointer; margin: 6px 4px 0 0; box-shadow: 0 1px 2px rgba(0,0,0,.06); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Recipiente de seção. Fundo branco, borda 1px #e4e4e7, radius 12px, padding 20px, sombra ambiente mínima.",
+      "html": "<div class=\"ds-card\"><h2>Título da seção</h2><p>Conteúdo da seção.</p></div>",
+      "css": ".ds-card { background: #ffffff; color: #09090b; border: 1px solid #e4e4e7; border-radius: 12px; padding: 20px; margin: 14px 0; box-shadow: 0 1px 2px rgba(0,0,0,.05); }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto. Fundo branco, texto #09090b, borda 1px #e4e4e7, radius 8px.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Ex.: Lorenzo\" />",
+      "css": ".ds-input { width: 100%; padding: 10px 12px; border: 1px solid #e4e4e7; border-radius: 8px; font-size: 16px; background: #ffffff; color: #09090b; outline-color: #a1a1aa; box-sizing: border-box; }"
+    },
+    {
+      "name": "Room Code",
+      "kind": "custom",
+      "refersTo": "code",
+      "description": "Código da sala em monospace maiúsculo, cor #0b6b35, letter-spacing 6, para leitura à distância.",
+      "html": "<div class=\"ds-code\">ABCDE</div>",
+      "css": ".ds-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 6px; font-weight: 900; color: #0b6b35; }"
+    },
+    {
+      "name": "Selected State",
+      "kind": "custom",
+      "refersTo": "selected",
+      "description": "Estado selecionado de time ou posição. Fundo #f4f4f5, borda 2px #14231a.",
+      "html": "<div class=\"ds-selected\">Selecionado</div>",
+      "css": ".ds-selected { background: #f4f4f5; border: 2px solid #14231a; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Cartão do Técnico",
+    "overview": "Uma ficha técnica sobre mesa: branco, limpo, profissional, direto. Cinza escuro (#09090b) sobre fundo branco (#ffffff), com um único acento de ação — azul petróleo (#14231a) — que vira verde escuro (#0b6b35) no hover do botão primário. Não há gradientes, sombras 3D, brilhos ou qualquer traço de \"cara de IA\". A superfície é plana com tons muito suaves (uma linha de 1 px de borda #e4e4e7 e uma sombra quase imperceptível de 0 1px 2px rgba(0,0,0,.05) nos cards), como um papel sobre uma mesa. O código da sala aparece em monospace, maiúsculo, com espaçamento largo, cor #0b6b35, para ser lido de longe e ditado ao telefone.",
+    "keyCharacteristics": [
+      "Fundo branco puro (#ffffff), texto #09090b, apenas um acento de ação (#14231a) e um destrutivo (#d93636)",
+      "Bordas de 1 px #e4e4e7, radius 12 px nos cards, 8 px em inputs e botões",
+      "Sem gradientes, sem sombras 3D, sem cara de IA; superfície plana tipo ficha sobre mesa",
+      "Código da sala em monospace #0b6b35, letter-spacing 6, font-weight 900",
+      "Texto secundário em #71717a para não competir com o primário"
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Nunca adicione uma terceira cor de ação. Se algo precisa destacar, use #14231a; se algo precisa alertar, use #d93636; todo o resto é tons de cinza, branco e papel.", "section": "colors" }
+    ],
+    "dos": [
+      "Use fundo branco (#ffffff) e texto #09090b como padrão de página.",
+      "Use #14231a para a ação primária e #0b6b35 no seu hover.",
+      "Use radius 12 px nos cards, 8 px em inputs e botões.",
+      "Use monospace #0b6b35 com letter-spacing 6 para o código da sala.",
+      "Mantenha texto secundário em #71717a para não competir com o primário.",
+      "Mantenha sombras abaixo de `0 1px 2px` (apenas ambiente mínima)."
+    ],
+    "donts": [
+      "Não use gradientes, sombras 3D, brilhos ou elementos com cara de IA.",
+      "Não adicione cores de ação além de #14231a e #d93636.",
+      "Não use radius diferente de 8 px / 12 px / 14 px sem motivo.",
+      "Não coloque texto colorido além de #09090b, #71717a e #0b6b35 exceto estados de erro/destaque pontuais."
+    ]
+  }
+}

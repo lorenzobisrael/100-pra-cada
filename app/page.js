@@ -74,10 +74,10 @@ function Pitch({ p, onSlotClick, clickablePos }) {
     });
   });
   return (
-    <div style={{ background: "#fafafa", border: "1px solid #e4e4e7", borderRadius: 12, padding: 12, color: "#09090b", minHeight: 300, position: "relative", overflow: "hidden" }}>
-      <div style={{ position: "absolute", inset: 10, border: "1px solid #e4e4e7", borderRadius: 10, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", left: "12%", right: "12%", top: "50%", height: 2, background: "#e4e4e7", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", left: "50%", top: "50%", width: 74, height: 74, border: "1px solid #e4e4e7", borderRadius: "50%", transform: "translate(-50%,-50%)", pointerEvents: "none" }} />
+    <div style={{ background: "#0b6b35", borderRadius: 14, padding: 12, color: "#fff", minHeight: 340, position: "relative", overflow: "hidden" }}>
+      <div style={{ position: "absolute", inset: 10, border: "2px solid rgba(255,255,255,.55)", borderRadius: 10, pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: "12%", right: "12%", top: "50%", height: 2, background: "rgba(255,255,255,.35)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: "50%", top: "50%", width: 74, height: 74, border: "2px solid rgba(255,255,255,.35)", borderRadius: "50%", transform: "translate(-50%,-50%)", pointerEvents: "none" }} />
       {rows.map((pos) => {
         const labels = SLOT_LABELS[pos][FORM[p.formation][pos]] || [];
         return (
@@ -90,9 +90,9 @@ function Pitch({ p, onSlotClick, clickablePos }) {
               <div key={k} onClick={clickable ? () => onSlotClick(slotKey(pos, k), label) : undefined}
                 title={clickable ? "Colocar aqui: " + label : label}
                 style={{ textAlign: "center", width: 76, cursor: clickable ? "pointer" : "default" }}>
-                {pl ? <img src={pl.img} alt={pl.name} referrerPolicy="no-referrer" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover", background: "#fff", border: "2px solid #14231a" }} />
-                    : <div style={{ width: 54, height: 54, borderRadius: "50%", background: clickable ? "#14231a" : "#ffffff", color: clickable ? "#fafafa" : "#71717a", border: clickable ? "2px solid #14231a" : "1px dashed #a1a1aa", margin: "auto", lineHeight: "54px", fontWeight: 900, boxShadow: "none" }}>{label}</div>}
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#71717a", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr} · ${label}` : clickable ? "clique: " + label : label}</div>
+                {pl ? <img src={pl.img} alt={pl.name} referrerPolicy="no-referrer" style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover", background: "#fff", border: "3px solid #ffd400" }} />
+                    : <div style={{ width: 54, height: 54, borderRadius: "50%", background: clickable ? "#ffd400" : "rgba(255,255,255,.25)", color: clickable ? "#111827" : "#fff", border: clickable ? "3px solid #fff" : "2px dashed #fff", margin: "auto", lineHeight: "54px", fontWeight: 900, boxShadow: clickable ? "0 0 0 4px rgba(255,212,0,.45)" : "none" }}>{label}</div>}
+                <div style={{ fontSize: 11, fontWeight: 700, textShadow: "0 1px 2px rgba(0,0,0,.6)", lineHeight: 1.15 }}>{pl ? `${pl.name} ${pl.ovr} · ${label}` : clickable ? "clique: " + label : label}</div>
               </div>); })}
         </div>); })}
     </div>); }
@@ -140,7 +140,7 @@ export default function Home() {
   const [whatsapp, setWhatsapp] = useState("");
   const [whatsappOk, setWhatsappOk] = useState(false);
   useEffect(() => { try { const a = JSON.parse(localStorage.getItem("leilao100-conta") || "null");
-    if (a) { setAccount(a); setCoach(a.google && a.coach && a.coach === a.googleName ? "" : (a.coach || "")); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
+    if (a) { setAccount(a); setCoach(a.coach || ""); setTeam(a.team || ""); setFormation(a.formation || "4-3-3"); setWhatsapp(a.whatsapp || ""); setWhatsappOk(!!a.whatsappOk); } } catch {} }, []);
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) return;
@@ -163,18 +163,17 @@ export default function Home() {
         const identity = (u.identities || []).find((i) => i.provider === "google")?.identity_data || {};
         const name = meta.full_name || meta.name || identity.full_name || identity.name || (u.email || "").split("@")[0] || "Técnico";
         const avatar = meta.avatar_url || meta.picture || identity.avatar_url || identity.picture || saved?.avatar || "";
-        const chosenCoach = saved?.coach && saved.coach !== saved.googleName && saved.coach !== name ? saved.coach : "";
-        const a = { coach: chosenCoach, team: saved?.team || "Meu Time", formation: saved?.formation || "4-3-3",
+        const a = { coach: saved?.coach || name, team: saved?.team || "Meu Time", formation: saved?.formation || "4-3-3",
           whatsapp: saved?.whatsapp || "", whatsappOk: !!saved?.whatsappOk, google: true,
           googleName: name, email: u.email || saved?.email || "", avatar };
         localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
         setCoach(a.coach); setTeam(a.team); setFormation(a.formation);
-        if (fromHash) setMsg(a.coach ? "Conta Google conectada. Agora já pode criar sala." : "Conta Google conectada. Escolha seu nome de técnico aqui embaixo para jogar — o nome da conta Google não aparece no jogo.");
+        if (fromHash) setMsg("Você entrou com Google, " + a.coach + ". Conta conectada: agora já pode criar sala.");
       }).catch(() => {}); }, []);
-  async function saveAccount() { if (!coach.trim()) { setMsg("Escolha seu nome de técnico aqui em cima antes de salvar. É esse nome que aparece no jogo, não o da conta Google."); return; } const zap = whatsapp.replace(/\D/g, "");
+  async function saveAccount() { const zap = whatsapp.replace(/\D/g, "");
     if (zap && !whatsappOk) { setMsg("Para salvar o WhatsApp, marque a caixinha autorizando o contato. Ou apague o número e salve sem ele."); return; }
     if (zap && zap.length < 10) { setMsg("Confira o WhatsApp: parece faltar número. Use DDD + número."); return; }
-    const a = { ...(account || {}), coach: coach.trim(), team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
+    const a = { ...(account || {}), coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation, whatsapp: whatsappOk ? zap : "", whatsappOk };
     localStorage.setItem("leilao100-conta", JSON.stringify(a)); setAccount(a);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (url && key) { try {
@@ -208,7 +207,7 @@ export default function Home() {
     </span>);
   const ui = {
     card: { background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 12, padding: 20, margin: "14px 0", boxShadow: "0 1px 2px rgba(0,0,0,.05)" },
-    btnPrimary: { background: "#14231a", color: "#fafafa", border: "1px solid #14231a", borderRadius: 8, padding: "12px 22px", fontWeight: 700, fontSize: 16, cursor: "pointer" },
+    btnPrimary: { background: "#14231a", color: "#fafafa", border: "1px solid #14231a", borderRadius: 8, padding: "10px 18px", fontWeight: 600, fontSize: 15, cursor: "pointer" },
     btnPrimaryHover: { background: "#0b6b35" },
     btnSecondary: { background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 8, padding: "9px 16px", fontWeight: 600, fontSize: 14, cursor: "pointer" },
     btnDestructive: { background: "#d93636", color: "#fff", border: "1px solid #d93636", borderRadius: 8, padding: "9px 16px", fontWeight: 600, fontSize: 14, cursor: "pointer" },
@@ -262,7 +261,6 @@ export default function Home() {
   }, [state, msg]);
 
   const setup = () => ({ coach: coach.trim() || "Técnico", team: team.trim() || "Meu Time", formation });
-  const needCoachName = () => { if (coach.trim()) return false; setMsg("Escolha seu nome de técnico aqui em cima antes de jogar. É esse nome que aparece na sala, não o da conta Google."); return true; };
   const broadcast = (s) => { if (channelRef.current) channelRef.current.send({ t: "state", state: s }); };
   const supa = () => { const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     return url && key ? { url, headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" } } : null; };
@@ -474,7 +472,6 @@ export default function Home() {
   }, []);
 
   async function createRoom() {
-    if (needCoachName()) return;
     if (!account) return setMsg("Para criar uma sala, você precisa criar uma conta ou entrar com Google aqui em cima. Sem conta, você ainda pode entrar numa sala existente ou jogar contra o computador.");
     if (roomVisibility === "privada" && roomPassword.trim().length < 3)
       return setMsg("Sala privada precisa de uma senha com pelo menos 3 caracteres.");
@@ -535,7 +532,6 @@ export default function Home() {
     setTimeout(() => { if (!stateRef.current) setMsg("Não consegui criar a sala: a conexão não respondeu. Tenta criar de novo."); }, 10000);
   }
   async function joinRoom(codeArg, passwordArg) {
-    if (needCoachName()) return;
     const code = String(codeArg || joinCode).trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length < 5) return setMsg("Digite o código de 5 letras da sala.");
     const password = passwordArg !== undefined ? passwordArg : joinPassword.trim();
@@ -600,7 +596,6 @@ export default function Home() {
     }, 16000);
   }
   function solo() {
-    if (needCoachName()) return;
     spectatingRef.current = false; setSpectating(false);
     isHostRef.current = true; myIdRef.current = "host";
     const s = { phase: "lobby", code: "SOLO", players: [
@@ -708,11 +703,11 @@ export default function Home() {
   const canBid = me && pl && me.squad.length < teamSize(me) && needs(me, pl.pos) && a.leader !== myIdRef.current && maxBid(me, pl.pos) > a.bid;
 
   if (screen === "landing" && !state) {
-    const stars = ["Pelé", "Neymar", "Giorgian de Arrascaeta", "Memphis Depay", "Pedro"]
+    const stars = ["Pelé", "Neymar", "Arrascaeta", "Memphis Depay", "Pedro"]
       .map((n) => PLAYERS.find((p) => p.name === n)).filter(Boolean);
     return (
       <div style={{ minHeight: "100vh", background: "#ffffff", color: "#09090b", fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" }}>
-        <header style={{ background: "#ffffff", borderBottom: "2px solid #09090b", padding: "14px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, position: "sticky", top: 0, zIndex: 10 }}>
+        <header style={{ background: "#ffffff", borderBottom: "1px solid #e4e4e7", padding: "14px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, position: "sticky", top: 0, zIndex: 10 }}>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900, letterSpacing: -0.5 }}><Logo /></h1>
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginLeft: "auto", flexWrap: "wrap" }}>
             <button onClick={toggleMusic} style={ui.btnSecondary}>{musicOn ? "Parar música" : "Música"}</button>
@@ -720,33 +715,20 @@ export default function Home() {
           </div>
         </header>
         <main style={{ maxWidth: 1100, margin: "auto", padding: 16 }}>
-          <section style={{ textAlign: "left", padding: 0, background: "#ffffff", border: "1px solid #e4e4e7", borderRadius: 12, overflow: "hidden" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, padding: "10px 20px", borderBottom: "1px solid #e4e4e7", background: "#fafafa", fontFamily: ui.code.fontFamily, fontSize: 12, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: "#71717a" }}>
-              <span>Ficha do técnico</span><span>Leilão dos 100 · Beta β 3.2</span>
+          <section style={{ textAlign: "center", padding: "42px 16px 30px", background: "#ffffff", border: "1px solid #e4e4e7", borderRadius: 12, boxShadow: "0 1px 2px rgba(0,0,0,.04)" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center", justifyContent: "center", textAlign: "left" }}>
+              <div style={{ fontSize: 34, fontWeight: 900, letterSpacing: -1, lineHeight: 1.1, color: "#09090b" }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#71717a" }}>Quem leva os craques?</span></div>
+              <img src="/nota-100-pila.png" alt="Nota de 100 pila" style={{ width: "min(420px,100%)", display: "block", margin: "0 auto" }} />
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 28, alignItems: "center", padding: "34px 20px 8px" }}>
-              <div style={{ flex: "1 1 320px" }}>
-                <div style={{ fontSize: 46, fontWeight: 900, letterSpacing: -1.5, lineHeight: 1.05, color: "#09090b" }}>100 pila na mão.<br />Um time para montar.<br /><span style={{ color: "#71717a" }}>Quem leva os craques?</span></div>
-                <p style={{ fontSize: 17, maxWidth: 560, margin: "18px 0", color: "#09090b", lineHeight: 1.55 }}>
-                  O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
-                  Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
-                </p>
-                <button onClick={() => setScreen("game")} style={ui.btnPrimary}>Jogar agora</button>
-              </div>
-              <img src="/nota-100-pila.png" alt="Nota de 100 pila" style={{ width: "min(360px,100%)", display: "block", border: "1px solid #e4e4e7", borderRadius: 12, background: "#fafafa" }} />
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", borderTop: "1px solid #e4e4e7", marginTop: 26 }}>
-              {[["Orçamento", "100 pila por técnico"], ["Formato", "Leilão simultâneo, maior lance leva"], ["Conta", "Só para criar sala"], ["Preço", "Grátis, sem dinheiro real"]].map(([k, v]) => (
-                <div key={k} style={{ padding: "14px 20px", borderRight: "1px solid #e4e4e7" }}>
-                  <div style={{ fontFamily: ui.code.fontFamily, fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: "#71717a" }}>{k}</div>
-                  <div style={{ fontWeight: 700, marginTop: 4 }}>{v}</div>
-                </div>
-              ))}
-            </div>
+            <p style={{ fontSize: 18, maxWidth: 680, margin: "18px auto", color: "#09090b" }}>
+              O mesmo jogador aparece para todo mundo, rola o leilão e quem der o maior lance leva.
+              Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
+            </p>
+            <button onClick={() => setScreen("game")} style={ui.btnPrimary}>Jogar agora</button>
+            <p style={{ opacity: 0.85, fontSize: 14 }}>Grátis · versão Beta β 3.2 · para criar sala precisa de conta; entrar numa sala e jogar contra o computador é sem cadastro</p>
           </section>
 
-          <div style={{ fontFamily: ui.code.fontFamily, fontSize: 12, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: "#71717a", margin: "26px 0 10px" }}>01 · Craques em destaque</div>
-          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, margin: "0 0 18px" }}>
+          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, margin: "18px 0" }}>
             {stars.map((p) => (
               <div key={p.name} style={{ background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 12, padding: 10, textAlign: "center", boxShadow: "0 1px 2px rgba(0,0,0,.04)" }}>
                 <img src={p.img} alt={p.name} referrerPolicy="no-referrer" style={{ width: "100%", height: 170, objectFit: "contain", background: "#fafafa", borderRadius: 8 }} />
@@ -755,8 +737,7 @@ export default function Home() {
             ))}
           </section>
 
-          <div style={{ fontFamily: ui.code.fontFamily, fontSize: 12, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: "#71717a", margin: "26px 0 10px" }}>02 · Como funciona</div>
-          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 12, margin: "0 0 18px" }}>
+          <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 12, margin: "18px 0" }}>
             {[
               ["Multiplayer de verdade", "Crie a sala, passe o código e jogue com seu primo ou amigo, cada um da sua casa."],
               ["Jogadores com foto", "Craques que atuam no Brasil, da Série A e alguns da Série B, todos com foto e força."],
@@ -828,11 +809,11 @@ export default function Home() {
           </footer>
         </main>
         {!cookiesOk && (
-          <div style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 50, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 12, padding: 18, boxShadow: "0 1px 2px rgba(0,0,0,.06)" }}>
+          <div style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 50, background: "#111827", color: "#fff", borderRadius: 16, padding: 18 }}>
             <b>Cookies e privacidade</b>
-            <p style={{ color: "#09090b" }}>Usamos cookies para salvar sua conta e configurações. Ao continuar, você aceita os cookies, a <a href="/privacidade" style={{ color: "#09090b", fontWeight: 700 }}>Política de Privacidade</a> e os <a href="/termos" style={{ color: "#09090b", fontWeight: 700 }}>Termos de Uso</a>.</p>
-            <button style={{ background: "#14231a", color: "#fafafa", border: "1px solid #14231a", borderRadius: 8, padding: "12px 22px", fontWeight: 700, cursor: "pointer", marginRight: 8 }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Aceito os cookies</button>
-            <button style={{ background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7", borderRadius: 8, padding: "11px 16px", fontWeight: 600, cursor: "pointer" }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Só os essenciais</button>
+            <p style={{ color: "#fff" }}>Usamos cookies para salvar sua conta e configurações. Ao continuar, você aceita os cookies, a <a href="/privacidade" style={{ color: "#86efac" }}>Política de Privacidade</a> e os <a href="/termos" style={{ color: "#86efac" }}>Termos de Uso</a>.</p>
+            <button style={{ background: "#14231a", color: "#fff", border: 0, borderRadius: 10, padding: "13px 18px", fontWeight: "bold", cursor: "pointer", marginRight: 8 }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Aceito os cookies</button>
+            <button style={{ background: "#27272a", color: "#fafafa", border: "1px solid #3f3f46", borderRadius: 8, padding: "11px 16px", fontWeight: 600, cursor: "pointer" }} onClick={() => { localStorage.setItem("leilao100-cookies", "aceito"); setCookiesOk(true); }}>Só os essenciais</button>
           </div>)}
       </div>
     );
@@ -844,7 +825,7 @@ export default function Home() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff", color: "#09090b", fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" }}>
-      <header style={{ background: "#ffffff", borderBottom: "2px solid #09090b", padding: "14px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, position: "sticky", top: 0, zIndex: 10 }}>
+      <header style={{ background: "#ffffff", borderBottom: "1px solid #e4e4e7", padding: "14px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, position: "sticky", top: 0, zIndex: 10 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900, letterSpacing: -0.5 }}><Logo /></h1>
           <div style={{ color: "#71717a", fontSize: 14 }}>Leilão de jogadores que atuam no Brasil · moeda própria do jogo: o pila do Leilão dos 100</div>
@@ -861,11 +842,11 @@ export default function Home() {
           <section style={card}>
             <h2 style={{ marginTop: 0, fontSize: 18, fontWeight: 700 }}>Montar seu time</h2>
             <label style={{ display: "block", marginBottom: 4, fontWeight: 600, fontSize: 14 }}><b>Nome do técnico</b></label>
-            <input style={input} value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Escolha como você aparece no jogo" />
+            <input style={input} value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Ex.: Lorenzo" />
             <label style={{ display: "block", margin: "14px 0 4px", fontWeight: 600, fontSize: 14 }}><b>Nome do time</b></label>
             <input style={input} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Ex.: Elizabeth FC" />
             <div style={{ margin: "14px 0", padding: 16, background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: 12 }}>
-              {account ? <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 10 }}>{account.avatar ? <img src={account.avatar} alt={"Foto da conta de " + (account.googleName || account.coach)} referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "1px solid #e4e4e7" }} /> : null}<span><b>{account.google ? "Conta Google conectada" : "Conta conectada"}</b><br />{account.coach ? <>Técnico: <b>{account.coach}</b> · {account.team} · {account.formation}</> : "Falta escolher seu nome de técnico aqui em cima — o nome da conta Google não aparece no jogo."}</span></p>
+              {account ? <p style={{ margin: "0 0 8px", display: "flex", alignItems: "center", gap: 10 }}>{account.avatar ? <img src={account.avatar} alt={"Foto da conta de " + (account.googleName || account.coach)} referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", border: "1px solid #e4e4e7" }} /> : null}<span><b>{account.google ? "Conta Google conectada" : "Conta conectada"}</b><br />Logado como <b>{account.googleName || account.coach}</b> · {account.team} · {account.formation}</span></p>
                : <p style={{ margin: "0 0 8px" }}>Crie sua conta para manter seu nome de técnico, time e formação salvos neste aparelho.</p>}
               <label style={{ display: "block", margin: "10px 0 4px", fontWeight: 600, fontSize: 14 }}><b>WhatsApp (opcional)</b></label>
               <input style={input} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 51 99999-9999" inputMode="tel" autoComplete="tel" />
@@ -873,7 +854,7 @@ export default function Home() {
                 <input type="checkbox" checked={whatsappOk} onChange={(e) => setWhatsappOk(e.target.checked)} style={{ marginTop: 3 }} />
                 <span style={{ color: "#09090b" }}>Autorizo o Leilão dos 100 a me chamar neste WhatsApp sobre novidades do jogo. Posso pedir para parar quando quiser.</span>
               </label>
-              {!account && <button style={{ ...ui.btnGhost, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={loginGoogle}>Entrar com Google</button>}<button style={{ ...ui.btnPrimary }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
+              <button style={{ ...ui.btnGhost, background: "#ffffff", color: "#09090b", border: "1px solid #e4e4e7" }} onClick={loginGoogle}>Entrar com Google</button><button style={{ ...ui.btnPrimary }} onClick={saveAccount}>{account ? "Atualizar conta" : "Criar conta e salvar"}</button>
               {account && <button style={{ ...ui.btnSecondary }} onClick={logoutAccount}>Sair da conta</button>}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14 }}>
@@ -931,8 +912,8 @@ export default function Home() {
         {state?.phase === "lobby" && (
           <section style={card}>
             <h2 style={{ marginTop: 0, fontSize: 18, fontWeight: 700 }}>{state.roomName || "Sala"}</h2>
-            {spectating && <p style={{ background: "#fafafa", border: "1px solid #e4e4e7", borderRadius: 8, padding: "8px 12px", color: "#09090b" }}><b>👀 Você está assistindo como espectador.</b> Você não ocupa vaga de técnico e não dá lance. É só acompanhar o lobby, o leilão, o mercado e a final.</p>}
-            <div style={{ fontFamily: ui.code.fontFamily, fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: "#71717a" }}>Código da sala</div><div style={{ fontSize: 48, fontWeight: 900, letterSpacing: 8, color: "#09090b", fontFamily: ui.code.fontFamily, background: "#fafafa", border: "1px solid #e4e4e7", borderRadius: 12, padding: "14px 20px", display: "inline-block", margin: "8px 0" }}>{state.code}</div>
+            {spectating && <p style={{ background: "#e0f2fe", border: "1px solid #38bdf8", borderRadius: 10, padding: "8px 12px", color: "#09090b" }}><b>👀 Você está assistindo como espectador.</b> Você não ocupa vaga de técnico e não dá lance. É só acompanhar o lobby, o leilão, o mercado e a final.</p>}
+            <div style={{ fontSize: 42, fontWeight: 900, letterSpacing: 6, color: "#0b6b35", fontFamily: ui.code.fontFamily }}>{state.code}</div>
             <p style={{ color: "#71717a" }}>{state.code === "SOLO" ? "Partida contra o computador." : (state.publica === false ? "Sala privada 🔒 — aparece no hub e só entra com a senha, ou pelo código com a senha." : "Sala pública — aparece no hub para qualquer um entrar, ou pelo código.")} Técnicos na sala: <b style={{ color: "#09090b" }}>{state.players.length}/{state.maxPlayers || 8}</b>. Deixe esta tela aberta para os outros conseguirem entrar.</p>
             <div style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: 12, margin: "12px 0" }}>
               <b style={{ color: "#09090b" }}>Configurações da sala</b><div style={{ height: 10 }} />
@@ -985,7 +966,7 @@ export default function Home() {
               </select>
               </div>
               <p style={{ color: "#71717a" }}>Categoria da sala: <b style={{ color: "#09090b" }}>{CATEGORY_NAMES[state.categoria || "brasileirao"]}</b> — quem criou a sala escolheu.</p>
-              {state.notice && <p style={{ background: "#fafafa", border: "1px solid #e4e4e7", borderRadius: 8, padding: "8px 12px", color: "#09090b" }}><b>{state.notice}</b></p>}
+              {state.notice && <p style={{ background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: 10, padding: "8px 12px", color: "#09090b" }}><b>{state.notice}</b></p>}
               {state.players.map((p) => <p key={p.id} style={{ margin: "4px 0", color: "#09090b" }}>⚽ <b>{p.team}</b> — técnico {p.coach} · {p.formation}</p>)}
               {isHostRef.current && state.code !== "SOLO" && (
                 <button style={{ ...ui.btnDestructive }} onClick={() => { channelRef.current?.send({ t: "host-leave" }); removeRoom(state.code);
