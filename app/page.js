@@ -832,6 +832,7 @@ export default function Home() {
           <section style={{ ...ui.card }}>
             <h2 style={{ marginTop: 0, fontSize: 18, fontWeight: 700 }}>Versão atual</h2>
             <p style={{ color: "#71717a" }}><b>Beta β 3.2.1</b> — o jogo ainda está em beta, o lançamento oficial 1.0 ainda não aconteceu.</p>
+            <p style={{ color: "#71717a", fontSize: 13 }}>Histórico de versões, todas beta: Beta β 1.0 · Beta β 1.1 · Beta β 1.2 · Beta β 1.3 · Beta β 1.4 · Beta β 2.0 · Beta β 2.1 · Beta β 3.0 · Beta β 3.1 · Beta β 3.2 · <b>Beta β 3.2.1 (atual)</b></p>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.85 }}>
             <p style={{ color: "#71717a", fontSize: 13 }}>Leilão dos 100 · versão Beta β 3.2.1 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
