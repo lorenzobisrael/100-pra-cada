@@ -1,3 +1,4 @@
+import "./globals.css";
 import Script from "next/script";
 
 const SITE = "https://leilaodos100.vercel.app";

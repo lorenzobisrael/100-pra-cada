@@ -97,6 +97,78 @@ function Pitch({ p, onSlotClick, clickablePos }) {
         </div>); })}
     </div>); }
 
+function ParticleCanvas() {
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mql.matches);
+    const handler = (e) => { setReducedMotion(mql.matches); };
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
+  return reducedMotion ? null : (
+    <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
+      <CanvasParticles />
+    </div>
+  );
+}
+
+function CanvasParticles() {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const ctx = canvas.getContext("2d");
+    const maxParticles = window.innerWidth < 768 ? 30 : 50;
+    const particles = [];
+    for (let i = 0; i < maxParticles; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
+        radius: Math.random() * 2 + 0.5,
+        color: Math.random() > 0.5 ? "#00d4ff" : "#00ff88",
+        alpha: 0.6 + Math.random() * 0.4,
+      });
+    }
+    let animId = 0;
+    const animate = (time) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = canvas.width;
+        if (p.x > canvas.width) p.x = 0;
+        if (p.y < 0) p.y = canvas.height;
+        if (p.y > canvas.height) p.y = 0;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `${p.color}${p.alpha > 0 ? `, ${p.alpha}` : ""}`;
+        ctx.fill();
+      });
+      animId = requestAnimationFrame(animate);
+    };
+    animate(0);
+    return () => cancelAnimationFrame(animId);
+  }, [canvasRef]);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+      canvas.style.position = "fixed";
+      canvas.style.top = 0;
+      canvas.style.left = 0;
+      canvas.style.pointerEvents = "none";
+      canvas.style.zIndex = 0;
+    }
+  }, []);
+  return <canvas ref={canvasRef} />;
+}
+
 export default function Home() {
   const [coach, setCoach] = useState("");
   const [team, setTeam] = useState("");
@@ -110,7 +182,32 @@ export default function Home() {
   const [postura, setPostura] = useState("Equilibrado");
   const [estilo, setEstilo] = useState("Equilibrado");
   const [chatText, setChatText] = useState("");
-  const [dark, setDark] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+  if (typeof window === "undefined") return false;
+  const saved = localStorage.getItem("leilao100-theme");
+  return saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+});
+
+useEffect(() => {
+  const root = document.documentElement;
+  if (darkMode) {
+    root.classList.add("dark");
+  } else {
+    root.classList.remove("dark");
+  }
+  localStorage.setItem("leilao100-theme", darkMode ? "dark" : "light");
+}, [darkMode]);
+
+function toggleDarkMode() {
+  setDarkMode((prev) => !prev);
+}
+
+useEffect(() => {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", darkMode ? "#0a0a0f" : "#ffffff");
+  }
+}, [darkMode]);
   const [catalogQ, setCatalogQ] = useState("");
   const [teamSizeChoice, setTeamSizeChoice] = useState(11);
   const [cookiesOk, setCookiesOk] = useState(true);
@@ -710,7 +807,7 @@ export default function Home() {
         <header style={{ background: "#ffffff", borderBottom: "1px solid #e4e4e7", padding: "14px 22px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, position: "sticky", top: 0, zIndex: 10 }}>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900, letterSpacing: -0.5 }}><Logo /></h1>
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginLeft: "auto", flexWrap: "wrap" }}>
-            <button onClick={toggleMusic} style={ui.btnSecondary}>{musicOn ? "Parar música" : "Música"}</button>
+            <button onClick={toggleDarkMode} style={{ ...ui.btnGhost, color: darkMode ? "#e0e0e8" : "#1a1a1a" }}>🌙/☀️</button>
             <AccountBadge />
           </div>
         </header>
@@ -727,6 +824,9 @@ export default function Home() {
             <button onClick={() => setScreen("game")} style={ui.btnPrimary}>Jogar agora</button>
             <p style={{ opacity: 0.85, fontSize: 14 }}>Grátis · versão Beta β 3.2 · para criar sala precisa de conta; entrar numa sala e jogar contra o computador é sem cadastro</p>
           </section>
+
+          {/* Particle canvas below landing hero */}
+          <ParticleCanvas />
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, margin: "18px 0" }}>
             {stars.map((p) => (
