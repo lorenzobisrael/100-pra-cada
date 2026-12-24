@@ -611,8 +611,21 @@ export default function Home() {
   }
   function bid(add) {
     if (spectatingRef.current) return;
-    const s = stateRef.current, a = s.auction;
+    const s = stateRef.current, a = s && s.auction;
+    if (!a || s.phase !== "auction") return;
     const amount = a.bid + add;
+    if (isHostRef.current) { applyBid(s, myIdRef.current, amount); update(s); }
+    else connRef.current?.send({ t: "bid", id: myIdRef.current, amount });
+  }
+  function allIn() {
+    if (spectatingRef.current) return;
+    const s = stateRef.current, a = s && s.auction;
+    if (!a || s.phase !== "auction") return;
+    const me = s.players.find((x) => x.id === myIdRef.current);
+    const pl = PLAYERS[a.idx];
+    if (!me || !pl) return;
+    const amount = maxBid(me, pl.pos);
+    if (amount <= a.bid) return;
     if (isHostRef.current) { applyBid(s, myIdRef.current, amount); update(s); }
     else connRef.current?.send({ t: "bid", id: myIdRef.current, amount });
   }
@@ -699,6 +712,22 @@ export default function Home() {
     if (isHostRef.current) { applyPass(s, myIdRef.current); update(s); }
     else connRef.current?.send({ t: "pass", id: myIdRef.current });
   }
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      const s = stateRef.current;
+      if (!s || s.phase !== "auction" || !s.auction) return;
+      const k = e.key.toLowerCase();
+      if (k === "1") bid(1);
+      else if (k === "2") bid(5);
+      else if (k === "3") bid(10);
+      else if (k === "p" && !e.repeat) pass();
+      else if (k === "a" && !e.repeat) allIn();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const me = state?.players.find((p) => p.id === myIdRef.current);
   const a = state?.auction;
@@ -730,7 +759,7 @@ export default function Home() {
               Jogadores reais que atuam no Brasil, com foto, sem repetir entre os times.
             </p>
             <button onClick={() => setScreen("game")} style={ui.btnPrimary}>Jogar agora</button>
-            <p style={{ opacity: 0.85, fontSize: 14 }}>Grátis · versão Beta β 3.2 · para criar sala precisa de conta; entrar numa sala e jogar contra o computador é sem cadastro</p>
+            <p style={{ opacity: 0.85, fontSize: 14 }}>Grátis · versão Beta β 3.2.1 · para criar sala precisa de conta; entrar numa sala e jogar contra o computador é sem cadastro</p>
           </section>
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, margin: "18px 0" }}>
@@ -802,10 +831,10 @@ export default function Home() {
           </section>
           <section style={{ ...ui.card }}>
             <h2 style={{ marginTop: 0, fontSize: 18, fontWeight: 700 }}>Versão atual</h2>
-            <p style={{ color: "#71717a" }}><b>Beta β 3.2</b> — o jogo ainda está em beta, o lançamento oficial 1.0 ainda não aconteceu.</p>
+            <p style={{ color: "#71717a" }}><b>Beta β 3.2.1</b> — o jogo ainda está em beta, o lançamento oficial 1.0 ainda não aconteceu.</p>
           </section>
           <footer style={{ textAlign: "center", padding: "18px 0 30px", opacity: 0.85 }}>
-            <p style={{ color: "#71717a", fontSize: 13 }}>Leilão dos 100 · versão Beta β 3.2 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
+            <p style={{ color: "#71717a", fontSize: 13 }}>Leilão dos 100 · versão Beta β 3.2.1 — jogo de fã inspirado no 100 pra Cada (100pracada.thefenomeno.com), sem afiliação com clubes, ligas ou jogadores.</p>
             <p style={{ color: "#71717a", fontSize: 13 }}>
               <a href="/termos" style={{ color: "#09090b", fontWeight: 600, textDecoration: "none" }}>Termos de Uso</a>{" · "}
               <a href="/privacidade" style={{ color: "#09090b", fontWeight: 600, textDecoration: "none" }}>Política de Privacidade</a>{" · "}
@@ -1086,10 +1115,11 @@ export default function Home() {
                     <p style={{ color: "#71717a" }}>{state.log}</p>
                     <p>{state.players.map((p) => <span key={p.id} style={{ marginRight: 12, color: "#09090b" }}>{a.passed.includes(p.id) ? "❌" : a.leader === p.id ? "👑" : "⏳"} {p.team}{a.passed.includes(p.id) ? " passou" : a.leader === p.id ? " ganhando" : " pensando"}</span>)}</p>
                     <div>
-                      <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(1)}>Dar lance +1</button>
-                      <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(5)}>+5</button>
-                      <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(10)}>+10</button>
-                      <button style={{ ...btnDestructive, opacity: spectating ? 0.4 : 1 }} disabled={spectating} onClick={pass}>Passar</button>
+                      <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(1)}>Dar lance +1 (1)</button>
+                      <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(5)}>+5 (2)</button>
+                      <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(10)}>+10 (3)</button>
+                      <button style={{ ...btnDestructive, opacity: spectating ? 0.4 : 1 }} disabled={spectating} onClick={pass}>Passar (P)</button>
+                      <button style={{ ...btn, background: "#b45309", color: "#fff", opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={allIn}>All-in (A)</button>
                     </div>
                     {me && me.squad.length >= teamSize(me)
                         ? <p><b style={{ color: "#09090b" }}>Seu time já está completo: todas as posições ocupadas. Você não pode comprar mais jogadores, só assistir e passar.</b></p>
