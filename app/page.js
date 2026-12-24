@@ -1119,7 +1119,7 @@ export default function Home() {
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(1)}>Dar lance +1 (1)</button>
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(5)}>+5 (2)</button>
                       <button style={{ ...btn, opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={() => bid(10)}>+10 (3)</button>
-                      <button style={{ ...btnDestructive, opacity: spectating ? 0.4 : 1 }} disabled={spectating} onClick={pass}>Passar (P)</button>
+                      <button style={{ ...ui.btnDestructive, opacity: spectating ? 0.4 : 1 }} disabled={spectating} onClick={pass}>Passar (P)</button>
                       <button style={{ ...btn, background: "#b45309", color: "#fff", opacity: canBid ? 1 : 0.4 }} disabled={!canBid} onClick={allIn}>All-in (A)</button>
                     </div>
                     {me && me.squad.length >= teamSize(me)
